@@ -30,7 +30,7 @@ let game = {
   mafia: 1,
   on: { sniper: false, sage: false, joker: false }, // الشايب والدكتور دايم موجودين
   winMode: 1,
-  reveal: 'all',          // وش ينكشف: none أو killed أو voted أو all
+  reveal: 'none',         // وش ينكشف: none أو killed أو voted أو all
   calm: 'no',             // yes = أول ليلة بدون قتل ولا قنص
   minutes: 2,             // وقت المناقشة
   seen: [],               // أرقام اللي شافوا كروتهم
@@ -41,6 +41,7 @@ let game = {
   lastSaved: null,        // مين أسعفه الدكتور الليلة اللي فاتت
   shotUsed: false,        // القناص استخدم طلقته؟
   winner: null,           // mafia أو citizens أو joker
+  defaults: 2,            // رقم نسخة الخيارات الافتراضية
   ...load(),
 };
 
@@ -55,7 +56,16 @@ function save() {
   try { localStorage.setItem('mafia-game', JSON.stringify(game)); } catch {}
 }
 function load() {
-  try { return JSON.parse(localStorage.getItem('mafia-game')); } catch { return null; }
+  try {
+    const saved = JSON.parse(localStorage.getItem('mafia-game'));
+    // محفوظ من قبل ما تتغيّر الخيارات الافتراضية؟ نرجّعه لها مرة وحدة، إلا لو فيه لعبة شغالة
+    if (saved && !saved.defaults && !['deal', 'board'].includes(saved.screen)) {
+      delete saved.reveal;
+      delete saved.mafia;
+      delete saved.calm;
+    }
+    return saved;
+  } catch { return null; }
 }
 
 // ---------- أدوات صغيرة ----------
