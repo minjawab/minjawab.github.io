@@ -1,0 +1,32 @@
+/* الشكل المشترك بين الصفحة الرئيسية وكل الألعاب */
+/* الألوان في مكان واحد: غيّرها هنا فتتغيّر في كل اللعبة */
+:root{color-scheme:light;--green:#4A6741;--deep:#34492e;--cream:#F7E7CE;--brown:#8B6B35;--ink:#1B1714}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--green);color:var(--cream);font:700 17px/1.5 Tajawal,Tahoma,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px 32px}
+h1,h2,.big{font-family:Lalezar,Tajawal,Tahoma,sans-serif;font-weight:400;line-height:1.15;margin:0;text-align:center;overflow-wrap:anywhere}
+h1{font-size:52px}
+h2{font-size:30px}
+p{margin:8px 0;text-align:center;overflow-wrap:anywhere}
+button{font:inherit;font-size:19px;width:100%;min-height:52px;margin-top:10px;padding:10px 14px;border:0;border-radius:16px;background:var(--cream);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+button:hover{filter:brightness(.95)}
+button.quiet{background:none;color:inherit;text-decoration:underline;text-underline-offset:5px;font-size:17px;min-height:44px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* النوافذ (السؤال، الاقتراحات) */
+dialog{width:min(460px,calc(100vw - 24px));max-height:92vh;overflow:auto;border:10px solid var(--brown);border-radius:28px;padding:22px;background:var(--cream);color:var(--ink)}
+dialog::backdrop{background:#1b1714b3}
+dialog button{background:var(--green);color:var(--cream)}
+dialog button.o{background:#735626}
+dialog button.none{background:var(--ink)}
+
+/* زر ونافذة الاقتراحات: يطلعون في الرئيسية وشاشة النتيجة بس */
+#suggest-open{position:fixed;left:16px;bottom:16px;width:auto;min-height:46px;margin:0;padding:8px 18px;border-radius:23px;background:var(--brown);color:#fff;font-size:17px;box-shadow:0 3px 0 #5f4822}
+body:not([data-screen=home]):not([data-screen=result]) #suggest-open{display:none}
+body[data-screen=home] main,body[data-screen=result] main{padding-bottom:86px}
+textarea{font:inherit;display:block;width:100%;height:130px;margin-top:12px;padding:12px;border:3px solid var(--brown);border-radius:14px;background:#fff;color:var(--ink);resize:vertical}
+#suggest a{display:block;margin-top:10px;text-align:center;color:var(--green)}
+#suggest button:disabled{opacity:.5}
+#suggest-close{background:none!important;color:inherit!important}

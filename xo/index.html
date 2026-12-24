@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>XO | مين جاوب؟</title>
+<meta name="description" content="لعبة XO جماعية بالأسئلة مع حكم">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- الشعار اللي يطلع في تبويب المتصفح -->
+<link rel="icon" type="image/png" href="../images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700&display=swap">
+<!-- الشكل المشترك، ثم شكل هالصفحة -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="xo.css">
+</head>
+<body>
+<main>
+<!-- أربع شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+
+<!-- شاشة الفئات -->
+<section id="cats" hidden>
+  <h2>اختر 4 فئات</h2>
+  <button id="to-home" class="quiet">رجوع</button>
+  <div id="cat-list"></div>
+  <div class="bar">
+    <p id="cat-count" aria-live="polite"></p>
+    <button id="to-setup">التالي</button>
+  </div>
+</section>
+
+<!-- شاشة الأسماء -->
+<section id="setup" hidden>
+  <h2>الفرق واللاعبين</h2>
+  <p id="paused-note" hidden>اللعبة موقفة ومحفوظة، عدّل الأسماء وكمّل</p>
+  <div id="teams"></div>
+  <p id="error" role="alert"></p>
+  <button id="start">ابدأ اللعب</button>
+  <button id="to-cats" class="quiet">رجوع</button>
+</section>
+
+<!-- شاشة اللعب -->
+<section id="play" hidden>
+  <h2 id="round"></h2>
+  <h2 id="status" aria-live="polite"></h2>
+  <div id="arena">
+    <div id="side-X"></div>
+    <div id="board"></div>
+    <div id="side-O"></div>
+  </div>
+  <div id="actions"></div>
+  <!-- خيارات أثناء اللعب -->
+  <div class="menu">
+    <button id="to-names" class="quiet">تعديل الأسماء</button>
+    <button id="end-game" class="quiet">إنهاء اللعبة</button>
+  </div>
+</section>
+
+<!-- شاشة النتيجة -->
+<section id="result" hidden>
+  <h1 id="champion"></h1>
+  <p id="final"></p>
+  <div id="podium"></div>
+  <div id="lists"></div>
+  <button id="again">لعبة جديدة</button>
+</section>
+
+<!-- نافذة السؤال -->
+<dialog id="ask"></dialog>
+</main>
+
+<!-- الترتيب مهم: الأسئلة أول، ثم اللعبة اللي تستخدمها -->
+<script src="questions.js"></script>
+<script src="game.js"></script>
+<script src="../suggest.js"></script>
+
+<!-- حدود الدول لفئة الخريطة، من مشروع jsVectorMap المفتوح -->
+<script>window.jsVectorMap = { addMap: (name, data) => { window.WORLD = data.paths; } };</script>
+<script async src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"></script>
+</body>
+</html>

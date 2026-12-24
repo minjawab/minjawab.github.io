@@ -1,0 +1,12 @@
+/* شكل الصفحة الرئيسية بس */
+/* القطعة البرونزية خلف الصفحة الرئيسية. opacity = قوة ظهورها: من 0 (مخفية) إلى 1 (واضحة) */
+body[data-screen=home]::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.16;pointer-events:none;background:url(images/bronze.png) center/min(135vw,105vh) no-repeat}
+.logo{display:flex;justify-content:center;align-items:center;font-size:clamp(42px,13.2vw,84px);white-space:nowrap;margin:18px 0 6px}
+.mark{display:flex;flex-direction:column;align-items:center;flex:none;width:.8em;margin-inline-start:.1em;transform:translateY(-.03em)}
+.mark svg{width:100%;fill:none;stroke:var(--cream);stroke-width:21}
+.logo img{width:.38em;margin-top:.05em}
+/* شبكة الألعاب: تبدأ من اليمين، وكل لعبة جديدة تجي يسارها */
+body[data-screen=home] main{max-width:960px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr));gap:14px;margin-top:22px}
+.game{display:block;text-align:center;text-decoration:none;background:var(--cream);color:var(--ink);padding:10px;margin:0;line-height:1.1;border:8px solid var(--brown);border-radius:26px;font-size:40px}
+.game img{display:block;width:min(100%,280px);margin:0 auto 8px}
