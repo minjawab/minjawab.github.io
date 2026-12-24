@@ -78,7 +78,8 @@ dialog.black .cat,dialog.black .answer{color:#ffd257}
 dialog.black .none{background:#3a332c}
 dialog.black .flag{border-color:var(--cream)}
 .cat{margin:0;font-size:16px;color:#735626}
-.map{display:block;width:100%;margin:14px 0;border:2px solid var(--ink);border-radius:12px;background:#a9c6cf}
+.map{display:block;width:100%;max-height:42vh;margin:14px 0;border:2px solid var(--ink);border-radius:12px;background:#a9c6cf}
 .map g:first-child{fill:var(--cream);stroke:#6b5d48}
-.map .pin{fill:#c8251c;stroke:#fff;stroke-width:1.5}
+.map .target{fill:#d6271c}
+dialog.wide{width:min(760px,calc(100vw - 24px));padding:16px}
 .flag{display:block;width:210px;height:140px;margin:14px auto;border:2px solid var(--ink);border-radius:6px}

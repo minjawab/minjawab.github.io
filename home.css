@@ -10,3 +10,5 @@ body[data-screen=home] main{max-width:960px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr));gap:14px;margin-top:22px}
 .game{display:block;text-align:center;text-decoration:none;background:var(--cream);color:var(--ink);padding:10px;margin:0;line-height:1.1;border:8px solid var(--brown);border-radius:26px;font-size:40px}
 .game img{display:block;width:min(100%,280px);margin:0 auto 8px}
+/* صور الشخصيات طويلة، فنقصها على مقاس صورة XO */
+.game .cover{aspect-ratio:508/493;object-fit:cover;object-position:50% 12%;border-radius:12px}

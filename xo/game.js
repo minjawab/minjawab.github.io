@@ -30,7 +30,7 @@ let game = {
   ...load(),                           // لو فيه لعبة محفوظة، تحل محل القيم اللي فوق
 };
 // لعبة محفوظة من نسخة قديمة: نحوّل أسماء الفئات للأسماء الجديدة
-const RENAMED = { 'إسلاميات': 'القرآن الكريم', 'جغرافيا': 'معالم وطبيعة' };
+const RENAMED = { 'إسلاميات': 'القرآن الكريم', 'جغرافيا': 'معالم وطبيعة', 'علوم': 'معلومات عامة' };
 game.cats = game.cats.map((c) => RENAMED[c] || c).filter((c) => QUESTIONS[c]);
 if (!game.cats.length || game.screen === 'home') game.screen = 'cats';
 let before = null;                     // نسخة قبل آخر حركة، لزر التراجع
@@ -215,7 +215,8 @@ function nextRound() {
 
 // الرجوع للصفحة الرئيسية. .. يعني المجلد اللي فوق
 function goHome() {
-  save();
+  if (game.screen === 'result') game.screen = 'cats'; // خلصت المباراة، المرة الجاية يبدأ من الفئات
+  save(); // المباراة تبقى محفوظة، ويرجع لها لو فتح اللعبة ثاني
   location.href = '../index.html';
 }
 
@@ -232,7 +233,7 @@ function newGame() {
 function openQuestion(cell) {
   const black = isBlack(cell);
   const [cat, text, answer, picture] = nextQuestion(black);
-  $('ask').className = black ? 'black' : ''; // يغيّر ألوان النافذة
+  $('ask').className = (black ? 'black' : '') + (cat === 'خريطة' ? ' wide' : ''); // يغيّر ألوان النافذة
   showQuestion(false);
   $('ask').showModal();
 

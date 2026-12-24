@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مافيا | مين جاوب؟</title>
+<meta name="description" content="لعبة المافيا للجمعات بجوال واحد مع حكم">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- الشعار اللي يطلع في تبويب المتصفح -->
+<link rel="icon" type="image/png" href="../images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700&display=swap">
+<!-- الشكل المشترك، ثم شكل هالصفحة -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="mafia.css">
+</head>
+<body>
+<main>
+<!-- فوق يمين في كل الشاشات: الرجوع لقائمة الألعاب -->
+<button id="to-home">الرئيسية ⌂</button>
+<!-- خمس شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+
+<!-- 1) أسماء اللاعبين -->
+<section id="names" hidden>
+  <h1>مافيا</h1>
+  <p>اكتب أسماء اللاعبين بدون الحكم، 5 على الأقل</p>
+  <div id="name-list"></div>
+  <button id="add-name" class="quiet">+ أضف لاعب</button>
+  <p id="name-error" role="alert"></p>
+  <button id="to-roles">التالي</button>
+</section>
+
+<!-- 2) الشخصيات والإعدادات -->
+<section id="roles" hidden>
+  <h2>الشخصيات</h2>
+  <p id="count" aria-live="polite"></p>
+  <div id="mafia-count" class="panel"></div>
+  <div class="panel">
+    <h2>متى يفوز المافيا؟</h2>
+    <div id="win-mode" class="options"></div>
+  </div>
+  <div id="role-list"></div>
+  <div class="panel small">
+    <h2>اللي يطلع ينكشف كرته؟</h2>
+    <div id="reveal" class="options"></div>
+  </div>
+  <div class="panel small">
+    <h2>أول ليلة فيها قتل؟</h2>
+    <div id="calm" class="options"></div>
+  </div>
+  <p id="role-error" role="alert"></p>
+  <button id="start">وزّع الأدوار</button>
+  <button id="to-names" class="quiet">رجوع للأسماء</button>
+</section>
+
+<!-- 3) تمرير الجوال: كل لاعب يشوف دوره -->
+<section id="deal" hidden></section>
+
+<!-- 4) لوحة الحكم -->
+<section id="board" hidden>
+  <button id="end-game">إنهاء اللعبة</button>
+  <h1 id="phase"></h1>
+  <p id="alive"></p>
+  <details id="night-help"><summary>وش يقول الحكم بالليل؟</summary><ol id="night-list"></ol></details>
+  <div id="talk"></div>
+  <p id="hint"></p>
+  <div id="tiles"></div>
+  <div id="board-actions"></div>
+</section>
+
+<!-- 5) النتيجة -->
+<section id="result" hidden></section>
+
+<!-- نافذة خيارات اللاعب والتبرير والإعلانات -->
+<dialog id="box"></dialog>
+</main>
+
+<!-- الترتيب مهم: الشخصيات أول، ثم اللعبة اللي تستخدمها -->
+<script src="roles.js"></script>
+<script src="night-guide.js"></script><!-- تمشية الليل: احذف هالسطر لو ما تبيها -->
+<script src="game.js"></script>
+<script src="../suggest.js"></script>
+</body>
+</html>

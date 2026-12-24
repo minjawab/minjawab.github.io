@@ -15,6 +15,9 @@ button.quiet{background:none;color:inherit;text-decoration:underline;text-underl
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* زر الرجوع للرئيسية، فوق يمين في كل لعبة */
+#to-home{display:block;width:auto;min-height:44px;margin:0 0 8px;padding:6px 14px;border-radius:14px;font-size:14px;background:#0f0d0b66;color:var(--cream)}
+
 /* النوافذ (السؤال، الاقتراحات) */
 dialog{width:min(460px,calc(100vw - 24px));max-height:92vh;overflow:auto;border:10px solid var(--brown);border-radius:28px;padding:22px;background:var(--cream);color:var(--ink)}
 dialog::backdrop{background:#1b1714b3}
