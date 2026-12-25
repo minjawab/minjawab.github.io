@@ -10,9 +10,10 @@
 <!-- الشكل المشترك، ثم شكل الفرق، ثم شكل هالصفحة -->
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../shared/teams.css">
+<link rel="stylesheet" href="../shared/draw.css">
 <link rel="stylesheet" href="jawab.css">
 </head>
-<body data-teams="الفريق الأزرق،الفريق الذهبي">
+<body>
 <main>
 <button id="to-home">الرئيسية ⌂</button>
 <!-- خمس شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
@@ -20,6 +21,8 @@
 <!-- 1) الفئات -->
 <section id="cats" hidden>
   <h1>مين جاوب؟</h1>
+  <div id="modes"></div>
+  <p id="mode-about"></p>
   <p id="cat-count" aria-live="polite"></p>
   <div id="cat-list"></div>
   <button id="cat-random" class="quiet">اختر لي عشوائي 🎲</button>
@@ -48,6 +51,7 @@
 <script src="../xo/questions.js"></script><!-- نفس أسئلة XO -->
 <script src="levels.js"></script><!-- وش السهل ووش الوسط -->
 <script src="../shared/teams.js"></script>
+<script src="../shared/draw.js"></script><!-- قرعة بالاسم -->
 <script src="game.js"></script>
 </body>
 </html>

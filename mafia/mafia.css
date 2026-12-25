@@ -79,6 +79,8 @@ button:disabled{opacity:.4;cursor:default}
 #night .skip{background:var(--brown);color:#fff;border:3px solid transparent}
 #night .skip[aria-pressed=true]{background:var(--cream);color:var(--ink)}
 #night .news{font-size:clamp(40px,12vw,56px);color:#ffd257;margin:8px 0 4px}
+#night .news:has(.out-name){color:var(--cream)}
+.out-name{display:inline-block;max-width:100%;padding:.08em .45em;border-radius:.3em;background:#ffd257;color:#0f0d0b}
 #night .about{font-size:16px;font-weight:500;opacity:.85}
 #night .note{padding:8px 12px;border-radius:12px;background:#2a2420;font-size:16px}
 #night .picks{margin-top:12px}

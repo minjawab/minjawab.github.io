@@ -5,7 +5,7 @@ input{font:inherit;width:100%;min-height:50px;padding:8px 14px;border:0;border-r
 #error{color:#ffd9cf;min-height:1.5em}
 .team{background:var(--dark);color:var(--text);border:3px solid var(--light);border-radius:22px;padding:14px;margin-top:14px}
 .team h2{color:var(--light)}
-.team-title{background:none;border-bottom:3px dashed var(--light);border-radius:0;color:var(--light);text-align:center;font:400 28px/1.2 Lalezar,Tajawal,sans-serif}
+.team-title{background:none;border-bottom:3px solid var(--light);border-radius:0;color:var(--light);text-align:center;font:400 28px/1.2 Lalezar,Tajawal,sans-serif}
 .team-title::placeholder{color:var(--light);opacity:1}
 .name-row{display:flex;gap:8px;margin-top:8px}
 .name-row button{flex:none;width:50px;min-height:50px;margin:0;padding:0;font-size:26px}

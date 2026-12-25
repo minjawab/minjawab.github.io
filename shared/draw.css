@@ -1,0 +1,15 @@
+/* شكل "قرعة بالاسم" */
+.draw{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;color:#f7e7ce;background:radial-gradient(circle at 50% 45%,var(--deep),#0b0f12 85%)}
+/* الخلفية ما تشف أبد: اللوحة وراها مكتوب فيها دور مين، فلو شفّت تنكشف النتيجة قبل ما توقف */
+.draw>*{animation:draw-in .3s}
+@keyframes draw-in{from{opacity:0;transform:translateY(14px)}}
+.draw-note{min-height:1.4em;margin:0;font-size:clamp(20px,3vh,30px);color:#ffd257}
+.draw-title{font:400 clamp(52px,14vw,120px)/1.05 Lalezar,Tajawal,sans-serif;text-align:center}
+/* نافذة يبان منها اسم واحد، والباقي مخفي فوقها وتحتها */
+.draw-reel{--h:clamp(110px,20vh,190px);width:min(100%,640px);height:var(--h);overflow:hidden;border-radius:30px;box-shadow:0 0 0 7px #f7e7ce,0 14px 50px #000;transition:box-shadow .3s}
+.draw-strip{will-change:transform}
+.draw-name{display:flex;align-items:center;justify-content:center;height:var(--h);padding:0 16px;color:#1b1714;font:400 clamp(38px,9vw,78px)/1 Lalezar,Tajawal,sans-serif;text-align:center;overflow-wrap:anywhere}
+.landed .draw-reel{box-shadow:0 0 0 9px #ffd257,0 0 70px #ffd257b3;animation:draw-pop .45s}
+@keyframes draw-pop{40%{transform:scale(1.12)}}
+.draw-go{width:min(100%,360px);min-height:64px;margin-top:14px;background:#ffd257;color:#1b1714;font-size:24px;transition:opacity .3s}
+.draw-go:disabled{opacity:0}

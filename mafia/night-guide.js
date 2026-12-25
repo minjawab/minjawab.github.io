@@ -29,7 +29,7 @@ window.nightGuide = (tools) => {
     const { at, asked } = guide();
     if (at < 0) {
       return openBox(
-        ...(game().news ? [make('p', game().news, 'note')] : []), // وش صار بالتصويت
+        ...(game().news ? [newsLine('p', game().news, 'note')] : []), // وش صار بالتصويت
         make('p', 'قل بصوت عالي:'),
         make('h2', 'الكل يغمض عيونه', 'loud'),
         makeButton('التالي', () => move(1)),

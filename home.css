@@ -12,8 +12,3 @@ body[data-screen=home] main{max-width:620px}
 .game img{display:block;width:min(100%,280px);margin:0 auto 8px}
 /* صور الشخصيات طويلة، فنقصها على مقاس صورة XO */
 .game .cover{aspect-ratio:508/493;object-fit:cover;object-position:50% 12%;border-radius:12px}
-/* لعبة ما نزلت للحين: باهتة وعليها شريط، وبدون رابط فما تنضغط */
-.game.soon{position:relative}
-.game.soon span{position:absolute;inset-inline:-8px;top:34%;padding:8px 4px;background:var(--ink);color:#ffd257;font:700 20px/1.2 Tajawal,sans-serif;transform:rotate(-8deg)}
-.game.soon:not([href]){cursor:default}
-.game.soon:not([href]) img{filter:grayscale(.8);opacity:.6}

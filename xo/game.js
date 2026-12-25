@@ -24,6 +24,7 @@ let game = {
   board: Array(9).fill(''),            // 9 خانات فاضية
   turn: 'X',                           // عليه الدور
   starter: 'X',                        // مين بدأ الجولة
+  draw: false,                         // فيه قرعة ما انعرضت؟ (أول المباراة، والفاصلة)
   deck: [],                            // الأسئلة الباقية
   blackDeck: [],                       // الأسئلة السوداء الباقية
   paused: false,                       // true = رحنا نعدّل الأسماء والمباراة شغالة
@@ -63,7 +64,8 @@ function makePicture(html) {
   box.innerHTML = html;
   return box;
 }
-const teamName = (side) => game.teams[side].name.trim() || 'فريق ' + side;
+const TEAMS = { X: 'الفريق الأول', O: 'الفريق الثاني' }; // إذا ما كتبوا اسم
+const teamName = (side) => game.teams[side].name.trim() || TEAMS[side];
 const other = (side) => (side === 'X' ? 'O' : 'X');
 
 // ---------- قوانين الفوز ----------
@@ -122,7 +124,7 @@ function start() {
     game.paused = false;
     return go('play');
   }
-  game.starter = 'X';
+  drawStarter();
   startRound();
   go('play');
 }
@@ -149,6 +151,13 @@ function askEnd() {
     makeButton('كمّل اللعب', () => $('ask').close()),
   );
   $('ask').showModal();
+}
+
+// قرعة بالاسم: نحدد مين يبدأ من عشوائية التشفير، ثم drawPlay يعرضها
+function drawStarter() {
+  const [byte] = crypto.getRandomValues(new Uint8Array(1)); // رقم من 0 إلى 255
+  game.starter = byte % 2 ? 'X' : 'O'; // زوجي ولا فردي، نص بنص بالضبط
+  game.draw = true;
 }
 
 function startRound() {
@@ -207,8 +216,8 @@ function undo() {
 function nextRound() {
   if (matchOver()) return go('result');
   const tiebreak = wins('X') === 1 && wins('O') === 1;
-  if (tiebreak) game.starter = Math.random() < 0.5 ? 'X' : 'O'; // الفاصلة: قرعة 50/50
-  else game.starter = other(game.starter);                      // غيرها: نتبادل مين يبدأ
+  if (tiebreak) drawStarter();             // الفاصلة: قرعة 50/50
+  else game.starter = other(game.starter); // غيرها: نتبادل مين يبدأ
   startRound();
   draw();
 }
@@ -247,8 +256,9 @@ function openQuestion(cell) {
         ? make('p', answer, 'answer')
         : makeButton('إظهار الجواب', () => showQuestion(true), 'quiet'),
       make('p', 'مين جاوب صح؟'),
-      makeButton(teamName('X'), () => showPlayers('X', showAnswer)),
-      makeButton(teamName('O'), () => showPlayers('O', showAnswer), 'o'),
+      // اللي عليه الدور أول وأكبر
+      ...[game.turn, other(game.turn)].map((side) => makeButton(teamName(side), () => showPlayers(side, showAnswer),
+        (side === 'O' ? 'o' : '') + (side === game.turn ? ' now' : ''))),
       makeButton('لا أحد', () => finishMove(cell), 'none'),
     );
   }
@@ -321,7 +331,7 @@ function drawSetup() {
       players.append(box);
     });
     card.append(
-      make('h2', 'فريق ' + side),
+      make('h2', `${TEAMS[side]} (${side})`),
       makeInput(team, 'اسم الفريق', side + '-name'),
       players,
       makeButton('+ أضف لاعب', () => { team.players.push(newPlayer()); draw(); }, 'quiet'),
@@ -348,6 +358,16 @@ const SHAPES = {
 };
 
 function drawPlay() {
+  if (game.draw) {
+    window.nameDraw({
+      title: 'البداية عند',
+      note: wins('X') + wins('O') ? 'الفاصلة' : '',
+      names: [teamName('X'), teamName('O')],
+      colors: ['#a5d68f', '#e3b56b'],
+      winner: game.starter === 'X' ? 0 : 1,
+      onDone: () => { game.draw = false; draw(); },
+    });
+  }
   const line = winLine();
   const over = roundOver();
 
@@ -365,6 +385,8 @@ function drawPlay() {
     const box = make('div', '', 'box' + (!over && game.turn === side ? ' turn' : ''));
     box.append(make('div', `${teamName(side)} (${side})`), make('div', team.wins, 'big'));
     $('side-' + side).replaceChildren(box);
+    // اللي عليه الدور فوق. x وo أسماء أماكن في الشبكة (xo.css)
+    $('side-' + side).style.gridArea = over ? side.toLowerCase() : game.turn === side ? 'x' : 'o';
   }
 
   // الصدارة يسار: كل اللاعبين مع بعض، الأكثر إجابات أول، وكل واحد بلون فريقه

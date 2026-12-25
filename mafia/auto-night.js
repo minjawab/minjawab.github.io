@@ -24,7 +24,7 @@ window.autoNight = (tools) => {
 
   function sleep() {
     box.replaceChildren(
-      ...(game().news ? [make('h2', game().news, 'news')] : []), // وش صار بالتصويت
+      ...(game().news ? [newsLine('h2', game().news, 'news')] : []), // وش صار بالتصويت
       make('div', '🌙', 'moon'),
       make('h1', 'وقت النوم'),
       make('p', 'الكل يغمض عيونه'),

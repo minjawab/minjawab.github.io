@@ -49,6 +49,11 @@ input::placeholder{color:#6b5d48}
 .box{background:var(--deep);border:4px solid transparent;border-radius:20px;padding:10px;text-align:center;overflow-wrap:anywhere}
 .box.turn{border-color:var(--cream)}
 .box .big{font-size:36px}
+.box:not(.turn){opacity:.8}
+.box.turn{font-size:23px;padding:14px 10px}
+.box.turn .big{font-size:58px}
+/* سؤال: زر الفريق اللي عليه الدور أكبر */
+#ask button.now{min-height:86px;font-size:30px}
 #board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:84%;margin:0 auto;padding:12px;background:var(--brown);border-radius:28px;box-shadow:0 8px 0 #5f4822}
 #board button{display:grid;place-items:center;aspect-ratio:1;margin:0;padding:0;border-radius:16px;background:var(--cream)}
 #board button.win{background:#ffd257}

@@ -6,7 +6,7 @@ const POINTS = {
   kill: 3,              // ذبحوا أحد
   citizenOut: 3,        // طلع مواطن بالتصويت
   bonus: { elder: 2, doctor: 2, sage: 1, joker: 1, sniper: 1 }, // زيادة إذا اللي راح شخصية
-  mafiaLost: -5,        // مات واحد منهم، على كل المافيا
+  mafiaLost: -3,        // مات واحد منهم، على كل المافيا
   // اللي مو مافيا
   voteMafia: 5,         // صوّت على مافيا وما طلع
   voteMafiaOut: 10,     // صوّت على مافيا وطلع
@@ -16,7 +16,9 @@ const POINTS = {
   elderSeen: 3,         // الشايب كشف مافيا (مرة لكل واحد)
   elderSeenOut: 2,      // وطلع بالتصويت بعد ما كشفه
   doctorSave: 10,
+  doctorSavedMafia: -5, // أسعف مافيا من طلقة القناص
   sniperHit: 15,
+  sniperHitSaved: 5,    // أصاب مافيا، بس الدكتور أسعفه
   sniperMiss: -5,
   sageMafia: 2,         // سكّت مافيا
   silencerHit: 2,       // مافيا التسكيت سكّت شايب أو دكتور
@@ -74,6 +76,9 @@ function scoreGame(players, log, winner) {
       else if (died) {
         add(sniper, 'قنص مافيا', POINTS.sniperHit);
         mafiaLost(target, 'مات بالقنص');
+      } else {
+        add(sniper, 'قنص مافيا وأسعفه الدكتور', POINTS.sniperHitSaved);
+        add(holder('doctor'), 'أسعف مافيا من القنص', POINTS.doctorSavedMafia);
       }
       if (died) alive.delete(target);
       if (!isMafia(target)) alive.delete(sniper);

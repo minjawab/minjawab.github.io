@@ -23,16 +23,9 @@
     <a class="game" href="jawab/index.html"><img class="cover" src="jawab/images/cover.svg" alt="">مين جاوب</a>
     <a class="game" href="mafia/index.html"><img class="cover" src="mafia/images/mafia.svg" alt="">مافيا</a>
     <a class="game" href="xo/index.html"><img src="images/xo-board.png" alt="">مين جاوب XO</a>
-    <!-- soon = مقفلة للناس. السكربت تحت يفتحها في جهازك بس. جاهزة للكل؟ شيل كلمة soon والشريط، وحط href مثل اللي فوق -->
-    <a class="game soon" data-href="first/index.html"><img class="cover" src="first/images/cover.svg" alt="">مين أول<span>Soon (قريبًا)</span></a>
+    <a class="game" href="first/index.html"><img class="cover" src="first/images/cover.svg" alt="">مين أول</a>
   </div>
 </main>
 <script src="suggest.js"></script>
-<script>
-// file: = فاتح الملف من جهازك. في الموقع يكون https: فتبقى مقفلة
-if (location.protocol === 'file:') {
-  for (const card of document.querySelectorAll('.soon')) card.href = card.dataset.href;
-}
-</script>
 </body>
 </html>

@@ -21,12 +21,15 @@ window.firstDuel = (() => {
     onKey = null;
   }
 
-  // زر دائري بالنص، وكلامه مكتوب مرتين بشكل قطري: وحدة لكل جهة
+  // دائرة بالنص، وكلامها مكتوب مرتين بشكل قطري: وحدة لكل جهة.
+  // نستخدمها لزر "اظهر الجواب"، وللجواب نفسه (بدون onClick)
   function makeRound(text, onClick) {
-    const b = makeButton('', onClick, 'round');
-    b.setAttribute('aria-label', text);
-    b.append(make('span', text), make('span', text));
-    return b;
+    const size = text.length > 14 ? 'long' : text.length > 8 ? 'medium' : 'short';
+    const el = onClick ? makeButton('', onClick) : make('div');
+    el.className = `round ${size}`;
+    el.setAttribute('aria-label', text);
+    el.append(make('span', text), make('span', text));
+    return el;
   }
 
   // box = وين نرسم، names = اسم كل لاعب، question = { category, text, answer }
@@ -52,8 +55,9 @@ window.firstDuel = (() => {
       buzz.onclick = () => press(i); // لقارئ الشاشة وزر Enter
       const top = make('div', '', 'talk');
       top.append(note, text);
-      el.append(top, make('div', name, 'who'), buzz);
-      return { el, words, note, buzz };
+      const who = make('div', name, 'who');
+      el.append(top, who, buzz);
+      return { el, words, note, who, buzz };
     });
     const bar = make('div', '', 'bar');
     box.replaceChildren(halves[0].el, bar, halves[1].el);
@@ -99,6 +103,7 @@ window.firstDuel = (() => {
         phase = 'timeup';
         beep(330);
         halves[i].note.textContent = 'خلص الوقت';
+        both((half) => half.buzz.remove()); // خلص دور الأزرار، نوسّع للدائرة
         setBar(makeRound('اظهر الجواب', reveal));
       }));
     }
@@ -112,12 +117,16 @@ window.firstDuel = (() => {
         half.words.forEach((word) => word.classList.add('on'));
         half.note.textContent = '';
         half.el.classList.remove('waiting');
-        half.buzz.replaceWith(make('div', question.answer, 'answer'));
+        half.buzz.remove();
+        half.who.remove(); // يكفي "سعد جاوب"
       });
-      if (first === null) return setBar(exit(), makeButton('سؤال جديد', () => onDone(null, null)));
+      const answer = makeRound(question.answer);
+      answer.classList.add('answer');
+      if (first === null) return setBar(exit(), answer, makeButton('سؤال جديد', () => onDone(null, null)));
+      both((half) => { half.note.textContent = `${names[first]} جاوب`; });
       setBar(
-        make('b', `${names[first]} جاوب`),
         makeButton('صح ✔', () => onDone(first, first), 'right'),
+        answer,
         makeButton('غلط ✖', () => onDone(1 - first, first), 'wrong'),
       );
     }

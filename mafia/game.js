@@ -34,6 +34,7 @@ let game = {
   judge: 'no',            // no = بدون حكم، والجوال يدير الليل. yes = فيه حكم
   mafia: 1,
   on: { sniper: false, sage: false, joker: false }, // الشايب والدكتور دايم موجودين
+  lastSides: [],         // آخر مرتين للعشوائي: true = طلع مع المافيا
   sageSide: 'town',       // الحكيم مع مين؟ town أو mafia أو random
   winMode: 1,
   reveal: 'none',         // وش ينكشف: none أو killed أو voted أو all
@@ -205,10 +206,20 @@ function fixRoles() {
   while (citizensLeft() < 0 && extra.length) game.on[extra.pop()] = false;
 }
 
+// عشوائي 50/50. بس لو تكرر نفس الطرف مرتين ورا بعض، يصير احتمال الثاني 3 من 4 عشان ما تطول السلسلة.
+// ما نقلبه أكيد 100%، وإلا يعرفون الجواب قبل يلعبون.
+function randomSide() {
+  const [a, b] = game.lastSides;
+  const streak = game.lastSides.length === 2 && a === b;
+  const evil = streak ? (randomBelow(4) === 0 ? b : !b) : randomBelow(2) === 1;
+  game.lastSides = [...game.lastSides, evil].slice(-2);
+  return evil;
+}
+
 function start() {
   // نجهز الكروت: المافيا، ثم الشخصيات، والباقي مواطنين، ثم نخلطها
-  // انقلب الحكيم؟ العشوائي قرعة 50/50، وما أحد يدري إلا هو
-  const turned = game.on.sage && (game.sageSide === 'mafia' || (game.sageSide === 'random' && randomBelow(2) === 1));
+  // انقلب الحكيم؟ ما أحد يدري إلا هو
+  const turned = game.on.sage && (game.sageSide === 'mafia' || (game.sageSide === 'random' && randomSide()));
   const cards = [
     ...Array(game.mafia - (turned ? 1 : 0)).fill('mafia'),
     ...(turned ? ['silencer'] : []),
@@ -371,6 +382,14 @@ function morning() {
   openBox(...parts, makeButton('كمّل', () => { closeBox(); checkWinner(); }));
 }
 
+// "طلع فلان": الكلمة بلون، والاسم داخل مربع بلون ثاني عشان يوضح
+function newsLine(tag, news, className) {
+  const line = make(tag, news, className);
+  const start = 'طلع ';
+  if (news.startsWith(start)) line.replaceChildren(start, make('span', news.slice(start.length), 'out-name'));
+  return line;
+}
+
 // news = سطر يطلع أول الليل: مين طلع بالتصويت
 function nextNight(news = '') {
   game.news = news;
@@ -456,7 +475,7 @@ function voteOut(i, how) {
 
   // لازم الكل يشوف كرته أول
   draw();
-  const parts = [make('h2', news), makeCard(player.role, ROLES[player.role].name)];
+  const parts = [newsLine('h2', news), makeCard(player.role, ROLES[player.role].name)];
   parts.push(makeButton('كمّل', () => { closeBox(); next(); }));
   if (noJudge()) parts.push(makeButton('تراجع', () => { $('box').close(); undo(); }, 'quiet plain'));
   openBox(...parts);
