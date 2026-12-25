@@ -3,27 +3,35 @@
 // ---------- الأرقام: عدّلها على كيفك ----------
 const POINTS = {
   // المافيا
-  kill: 30,              // ذبحوا أحد
-  citizenOut: 30,        // طلع مواطن بالتصويت
-  bonus: { elder: 20, doctor: 20, sage: 10, joker: 10, sniper: 10 }, // زيادة إذا اللي راح شخصية
-  mafiaLost: -50,        // مات واحد منهم، على كل المافيا
+  kill: 3,              // ذبحوا أحد
+  citizenOut: 3,        // طلع مواطن بالتصويت
+  bonus: { elder: 2, doctor: 2, sage: 1, joker: 1, sniper: 1 }, // زيادة إذا اللي راح شخصية
+  mafiaLost: -5,        // مات واحد منهم، على كل المافيا
   // اللي مو مافيا
-  voteMafia: 50,         // صوّت على مافيا وما طلع
-  voteMafiaOut: 100,     // صوّت على مافيا وطلع
-  voteCitizen: -10,      // صوّت على مواطن وما طلع
-  voteCitizenOut: -30,   // صوّت على مواطن وطلع
+  voteMafia: 5,         // صوّت على مافيا وما طلع
+  voteMafiaOut: 10,     // صوّت على مافيا وطلع
+  voteCitizen: -1,      // صوّت على مواطن وما طلع
+  voteCitizenOut: -3,   // صوّت على مواطن وطلع
   // الشخصيات
-  elderSeen: 30,         // الشايب كشف مافيا (مرة لكل واحد)
-  elderSeenOut: 70,      // وطلع بالتصويت بعد ما كشفه
-  doctorSave: 100,
-  sniperHit: 150,
-  sniperMiss: -50,
-  sageMafia: 20,         // سكّت مافيا
-  silencerHit: 20,       // مافيا التسكيت سكّت شايب أو دكتور
-  jokerOut: 500,
+  elderSeen: 3,         // الشايب كشف مافيا (مرة لكل واحد)
+  elderSeenOut: 2,      // وطلع بالتصويت بعد ما كشفه
+  doctorSave: 10,
+  sniperHit: 15,
+  sniperMiss: -5,
+  sageMafia: 2,         // سكّت مافيا
+  silencerHit: 2,       // مافيا التسكيت سكّت شايب أو دكتور
+  jokerOut: 50,
   // الفريق الفايز
-  survivor: 30,          // اللي باقي حي منه
+  survivor: 3,           // المواطنين فازوا وهو باقي حي
+  mafiaSurvivor: 10,     // المافيا فازوا وهو باقي حي
 };
+
+// ترتيب السطور في التفاصيل: كل شي وتحته البونص حقه. والناقص دايم آخر شي
+const ORDER = ['ذبح', 'بونص ذبح', 'طلع مواطن', 'بونص تصويت', 'سكّت', 'قنص', 'حمى', 'كشف', 'طلع اللي كشفه', 'طلّع مافيا', 'صوّت على مافيا', 'طلّعوه', 'فاز'];
+function sortLines(lines) {
+  const place = (line) => (line.points < 0 ? ORDER.length : ORDER.findIndex((start) => line.text.startsWith(start)));
+  return lines.sort((a, b) => place(a) - place(b));
+}
 
 // players = اللاعبين بأدوارهم، log = الأحداث بالترتيب، winner = مين فاز.
 // يرجّع لكل لاعب: { total, lines: [{ text, times, points }] }
@@ -44,9 +52,9 @@ function scoreGame(players, log, winner) {
     else scores[i].lines.push({ text, times: 1, points });
     scores[i].total += points;
   }
-  function addBonus(i, victim) {
+  function addBonus(i, victim, how) {
     const role = roleOf(victim);
-    if (POINTS.bonus[role]) add(i, `بونص ${ROLES[role].name}`, POINTS.bonus[role]);
+    if (POINTS.bonus[role]) add(i, `بونص ${how} ${ROLES[role].name}`, POINTS.bonus[role]);
   }
   // مات واحد من المافيا: كلهم ينقصون، وهو معهم
   function mafiaLost(dead, how) {
@@ -73,7 +81,7 @@ function scoreGame(players, log, winner) {
     kill({ target }) {
       for (const i of mafiaAlive()) {
         add(i, 'ذبح', POINTS.kill);
-        addBonus(i, target);
+        addBonus(i, target, 'ذبح');
       }
       alive.delete(target);
     },
@@ -101,7 +109,7 @@ function scoreGame(players, log, winner) {
       } else {
         for (const i of mafiaAlive()) {
           add(i, 'طلع مواطن بالتصويت', POINTS.citizenOut);
-          addBonus(i, out);
+          addBonus(i, out, 'تصويت');
         }
         if (roleOf(out) === 'joker') add(out, 'طلّعوه وفاز', POINTS.jokerOut);
       }
@@ -112,7 +120,8 @@ function scoreGame(players, log, winner) {
 
   for (const i of alive) {
     const won = winner === 'mafia' ? isMafia(i) : winner === 'citizens' && !isMafia(i) && roleOf(i) !== 'joker';
-    if (won) add(i, 'فاز وباقي للنهاية', POINTS.survivor);
+    if (won) add(i, 'فاز وباقي للنهاية', winner === 'mafia' ? POINTS.mafiaSurvivor : POINTS.survivor);
   }
+  for (const score of scores) sortLines(score.lines);
   return scores;
 }
