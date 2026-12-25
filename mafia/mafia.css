@@ -73,7 +73,8 @@ button:disabled{opacity:.4;cursor:default}
 #night .face{width:min(70vw,250px)} /* جواب الشايب */
 #night p{margin:6px 0}
 #night .next{margin-top:18px}
-#night .skip{background:var(--brown);color:#fff}
+#night .skip{background:var(--brown);color:#fff;border:3px solid transparent}
+#night .skip[aria-pressed=true]{background:var(--cream);color:var(--ink)}
 #night .news{font-size:clamp(40px,12vw,56px);color:#ffd257;margin:8px 0 4px}
 #night .about{font-size:16px;font-weight:500;opacity:.85}
 #night .note{padding:8px 12px;border-radius:12px;background:#2a2420;font-size:16px}

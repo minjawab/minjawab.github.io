@@ -3,7 +3,7 @@
 window.autoNight = (tools) => {
   const TURN_SECONDS = 20;  // وقت كل لاعب
   const NEXT_AFTER = 10;    // زر التالي ينفتح بعد كم ثانية
-  const ANSWER_SECONDS = 4; // أقل وقت يشوف فيه الشايب الجواب، لو سأل بآخر لحظة
+  const ANSWER_SECONDS = 4; // أقل وقت يشوف فيه الشايب الجواب، لو كشف بآخر لحظة
 
   const { game, make, makeButton, makeImage, isAlive, save, randomBelow } = tools;
   const box = document.getElementById('night');
@@ -58,7 +58,7 @@ window.autoNight = (tools) => {
   }
 
   // ---------- وش يسوي كل دور ----------
-  // targets = مين يقدر يختار، وdone = وش يصير إذا اختار، وfast = أول ضغطة تقفل بدون زر ثبّت
+  // targets = مين يقدر يختار، وdone = وش يصير إذا اعتمد اختياره
   function jobOf(i) {
     const { role } = player(i);
     const { turns, night, lastSaved, lastSilenced } = game();
@@ -80,19 +80,19 @@ window.autoNight = (tools) => {
     if (role === 'doctor') {
       return {
         text: 'مين تسعف؟', notes: [], targets: [i, ...others()],
-        fast: true, blocked: lastSaved, done: (n) => { night.saved = n; },
+        blocked: lastSaved, done: (n) => { night.saved = n; },
       };
     }
-    if (role === 'elder') return { text: 'مين تشك فيه؟ لك سؤال واحد', notes: [], targets: others(), fast: true, answer: true, done: () => {} };
+    if (role === 'elder') return { text: 'مين تشك فيه؟ لك سؤال واحد', notes: [], targets: others(), answer: true, done: () => {} };
     if (role === 'sniper') {
       if (tools.isCalmNight()) return { text: 'ليلة هادية، ما تطلق الليلة', notes: [] };
       if (game().shotUsed) return { text: 'طلقتك راحت، نام وارتاح', notes: [] };
-      return { text: 'تطلق على مين؟', about: true, notes: [], canSkip: true, fast: true, targets: others(), done: (n) => { night.sniped = n; } };
+      return { text: 'تطلق على مين؟', about: true, notes: [], canSkip: true, targets: others(), done: (n) => { night.sniped = n; } };
     }
     if (role === 'sage') {
       return {
         text: 'مين تسكّت بكرة؟', notes: [], targets: others(),
-        fast: true, blocked: lastSilenced, done: (n) => { game().silenced = n; },
+        blocked: lastSilenced, done: (n) => { game().silenced = n; },
       };
     }
     if (role === 'joker') return { text: 'خلهم يشكون إنك مافيا 🃏', notes: [] };
@@ -103,9 +103,9 @@ window.autoNight = (tools) => {
   function turn() {
     const job = jobOf(me);
     const { role } = player(me);
-    let picked = null;
-    let locked = false;
-    let skipped = false; // القناص ضغط تأجيل
+    let picked = null;    // يقدر يغيّره لين يضغط التالي أو يخلص الوقت
+    let skipped = false;  // القناص ضغط تأجيل
+    let revealed = false; // الشايب كشف الشخصية، وهذي ما فيها رجوع
     const startedAt = Date.now();
     let endsAt = Date.now() + TURN_SECONDS * 1000;
 
@@ -113,17 +113,15 @@ window.autoNight = (tools) => {
     const next = makeButton('التالي', finish, 'next'); // مقفل بالبداية، عشان ما ينكشف اللي يخلص بسرعة
     const body = make('div'); // نعيد رسمه لحاله بدون ما نلمس التايمر
 
-    function lock() {
-      locked = true;
-      job.done(picked);
-      save();
-      if (job.answer) endsAt = Math.max(endsAt, Date.now() + ANSWER_SECONDS * 1000);
+    function reveal() {
+      revealed = true;
+      endsAt = Math.max(endsAt, Date.now() + ANSWER_SECONDS * 1000);
       drawBody();
     }
 
     function drawBody() {
       const parts = [];
-      if (job.answer && locked) { // جواب الشايب: مافيا أو مواطن، حتى لو كان شخصية ثانية
+      if (revealed) { // جواب الشايب: مافيا أو مواطن، حتى لو كان شخصية ثانية
         const seen = player(picked).role === 'mafia' ? 'mafia' : 'citizen';
         const face = makeImage(seen);
         face.className = 'face';
@@ -135,51 +133,54 @@ window.autoNight = (tools) => {
         parts.push(...job.notes.map((note) => make('p', note, 'note')));
       }
       if (job.targets) {
-        const confirm = makeButton(locked ? 'تم ✔' : picked === null ? 'اختار اسم' : `ثبّت: ${player(picked).name}`, lock);
-        confirm.disabled = locked || picked === null;
         const grid = make('div', '', 'picks');
         grid.append(...job.targets.map((n) => {
           const isBlocked = n === job.blocked;
           const b = makeButton(player(n).name + (n === me ? ' (أنت)' : ''), () => {
             picked = n;
-            if (job.fast) lock();
-            else drawBody();
+            skipped = false;
+            drawBody();
           });
-          b.disabled = isBlocked || (locked && n !== picked);
+          b.disabled = isBlocked || (revealed && n !== picked);
           b.setAttribute('aria-pressed', n === picked);
           if (job.marked?.includes(n)) b.classList.add('marked'); // نقطة حمراء: خويك صوّت عليه
           return b;
         }));
-        if (!job.fast) parts.push(confirm);
-        // تأجيل الطلقة بسطر لحالها، وتنفع حتى بعد ما يختار اسم. ما ضغط شي؟ تتأجل لحالها
+        // تأجيل الطلقة بسطر لحالها. ما ضغط شي؟ تتأجل لحالها
         if (job.canSkip) {
-          const skip = makeButton(skipped ? 'تأجلت ✔' : 'تأجيل', () => {
-            picked = null;
-            locked = skipped = true; // خلاص قفل، ما يرجع يختار
-            job.done(null);
-            save();
-            drawBody();
-          }, 'skip');
-          skip.disabled = skipped;
+          const skip = makeButton('تأجيل', () => { picked = null; skipped = true; drawBody(); }, 'skip');
+          skip.setAttribute('aria-pressed', skipped);
           parts.push(skip);
+        }
+        if (job.answer && !revealed) {
+          const look = makeButton('اكشف شخصيته', reveal, 'skip');
+          look.disabled = picked === null;
+          parts.push(look);
         }
         parts.push(grid);
       }
       body.replaceChildren(...parts);
+      updateNext();
+    }
+
+    function updateNext() {
+      // المافيا لازم يختار أول، والشايب إذا اختار لازم يكشف. غيرهم يقدر يكمل بدون اختيار
+      const notReady = (job.must && picked === null) || (job.answer && picked !== null && !revealed);
+      next.disabled = notReady || Date.now() - startedAt < NEXT_AFTER * 1000;
     }
 
     function tick() {
       const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       clock.textContent = left; // بدون صوت، عشان النايمين ما ينتبهون
       clock.classList.toggle('low', left <= 5);
-      // المافيا لازم يختار أول، غيره يقدر يكمل بدون اختيار
-      next.disabled = Date.now() - startedAt < NEXT_AFTER * 1000 || (job.must && picked === null);
+      updateNext();
       if (left === 0) finish();
     }
 
+    // التالي، أو خلص الوقت: نعتمد آخر اختيار
     function finish() {
       stop();
-      if (!locked && job.targets && !job.answer) {
+      if (job.targets) {
         if (picked === null && job.must) picked = job.targets[randomBelow(job.targets.length)];
         if (picked !== null) job.done(picked);
       }
