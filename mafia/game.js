@@ -21,7 +21,7 @@ const JUDGE_OPTION = false;
 const JUDGE = { yes: 'فيه حكم', no: 'بدون حكم' };
 const CALM = { no: 'إيه، فيها قتل', yes: 'لا، ليلة هادية' };
 // كيف طلع اللاعب من اللعبة
-const OUT = { killed: 'ذبحوه المافيا', sniped: 'قنصه القناص', backfire: 'مات مع هدفه', voted: 'طلع بالتصويت', unanimous: 'طلع بالإجماع' };
+const OUT = { killed: 'ذبحوه المافيا', sniped: 'قنصه القناص', backfire: 'ضيّع الهدف!', voted: 'طلع بالتصويت', unanimous: 'طلع بالإجماع' };
 
 // ---------- حالة اللعبة ----------
 const newPlayer = (name = '') => ({ name, role: null, out: null });
@@ -749,9 +749,9 @@ function drawBoard() {
     shown = new Set(allShown ? [] : game.players.keys());
     draw();
   }, 'quiet'));
-  if (noJudge()) $('board-actions').append(makeButton('وقت التصويت', startVote));
   $('board-actions').append(
-    !isNight ? makeButton(noJudge() ? 'وقت النوم 🌙' : 'الليلة الجاية', () => { remember(); nextNight(); }, noJudge() ? 'quiet' : '')
+    noJudge() ? makeButton('وقت التصويت', startVote) // بعد التصويت يبدأ الليل لحاله
+      : !isNight ? makeButton('الليلة الجاية', () => { remember(); nextNight(); })
       : guided ? makeButton('كمّل الليل 🌙', startGuide)
       : makeButton('وقت الصباح', morning),
   );

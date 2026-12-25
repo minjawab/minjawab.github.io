@@ -34,10 +34,10 @@ input::placeholder{color:#6b5d48}
 #mafia-count p{text-align:start;margin:4px 0 0;font-size:15px;font-weight:500}
 #mafia-count h2{text-align:start}
 #role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
-.role{display:flex;flex-direction:column;justify-content:flex-start;margin:0;padding:0 0 12px;overflow:hidden;background:#0f0d0b;color:var(--cream);border:5px solid #0f0d0b;border-radius:22px;line-height:1.3}
-.role img{display:block;width:100%;opacity:.45;filter:grayscale(1)}
-.role b{display:block;font:400 26px/1.2 Lalezar,Tajawal,sans-serif}
-.role small{display:block;padding:4px 10px 0;font-size:14px;font-weight:500}
+.role{display:flex;flex-direction:column;justify-content:flex-start;margin:0;padding:0 0 9px;overflow:hidden;background:#0f0d0b;color:var(--cream);border:5px solid #0f0d0b;border-radius:22px;line-height:1.3}
+.role img{display:block;width:78%;margin:0 auto;opacity:.45;filter:grayscale(1)}
+.role b{display:block;font:400 23px/1.2 Lalezar,Tajawal,sans-serif}
+.role small{display:block;padding:3px 8px 0;font-size:13px;font-weight:500}
 .role[aria-pressed=true]{border-color:#ffd257}
 .role[aria-pressed=true] img{opacity:1;filter:none}
 .role.fixed{border-color:var(--brown);cursor:default}
@@ -68,7 +68,10 @@ button:disabled{opacity:.4;cursor:default}
 #night .moon{font-size:90px;line-height:1.2}
 #night h1{font-size:clamp(40px,13vw,64px);overflow-wrap:anywhere}
 #night .clock{font-size:64px;line-height:1.1}
-#night .clock.low{color:#ffd257}
+/* آخر 5 ثواني: أحمر ويومض */
+#night .clock.low{color:#ff4334;animation:flash 1s infinite}
+@keyframes flash{50%{opacity:.35;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){#night .clock.low{animation:none}}
 #night img{display:block;width:130px;aspect-ratio:300/380;margin:4px auto 0;border-radius:16px}
 #night .face{width:min(70vw,250px)} /* جواب الشايب */
 #night p{margin:6px 0}

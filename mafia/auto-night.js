@@ -166,7 +166,9 @@ window.autoNight = (tools) => {
     function updateNext() {
       // المافيا لازم يختار أول، والشايب إذا اختار لازم يكشف. غيرهم يقدر يكمل بدون اختيار
       const notReady = (job.must && picked === null) || (job.answer && picked !== null && !revealed);
-      next.disabled = notReady || Date.now() - startedAt < NEXT_AFTER * 1000;
+      const wait = Math.max(0, Math.ceil(NEXT_AFTER - (Date.now() - startedAt) / 1000));
+      next.textContent = wait ? `التالي (${wait})` : 'التالي'; // العد ظاهر على الزر
+      next.disabled = notReady || wait > 0;
     }
 
     function tick() {
