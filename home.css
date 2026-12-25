@@ -5,10 +5,15 @@ body[data-screen=home]::before{content:"";position:fixed;inset:0;z-index:-1;opac
 .mark{display:flex;flex-direction:column;align-items:center;flex:none;width:.8em;margin-inline-start:.1em;transform:translateY(-.03em)}
 .mark svg{width:100%;fill:none;stroke:var(--cream);stroke-width:21}
 .logo img{width:.38em;margin-top:.05em}
-/* شبكة الألعاب: تبدأ من اليمين، وكل لعبة جديدة تجي يسارها */
-body[data-screen=home] main{max-width:960px}
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr));gap:14px;margin-top:22px}
-.game{display:block;text-align:center;text-decoration:none;background:var(--cream);color:var(--ink);padding:10px;margin:0;line-height:1.1;border:8px solid var(--brown);border-radius:26px;font-size:40px}
+/* شبكة الألعاب: عمودين، تبدأ من اليمين */
+body[data-screen=home] main{max-width:620px}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.game{display:block;text-align:center;text-decoration:none;background:var(--cream);color:var(--ink);padding:10px;margin:0;line-height:1.1;border:8px solid var(--brown);border-radius:26px;font-size:clamp(24px,7.4vw,40px)}
 .game img{display:block;width:min(100%,280px);margin:0 auto 8px}
 /* صور الشخصيات طويلة، فنقصها على مقاس صورة XO */
 .game .cover{aspect-ratio:508/493;object-fit:cover;object-position:50% 12%;border-radius:12px}
+/* لعبة ما نزلت للحين: باهتة وعليها شريط، وبدون رابط فما تنضغط */
+.game.soon{position:relative}
+.game.soon span{position:absolute;inset-inline:-8px;top:34%;padding:8px 4px;background:var(--ink);color:#ffd257;font:700 20px/1.2 Tajawal,sans-serif;transform:rotate(-8deg)}
+.game.soon:not([href]){cursor:default}
+.game.soon:not([href]) img{filter:grayscale(.8);opacity:.6}

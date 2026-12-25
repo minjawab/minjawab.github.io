@@ -52,7 +52,7 @@ window.nightGuide = (tools) => {
     const line = LINES[role];
     const holders = game().players.filter((p) => p.role === role).map((p) => p.name).join(' و');
     // سأل الشايب؟ تطلع صورة الجواب بدال صورته: مافيا أو مواطن
-    const answer = role === 'elder' && asked !== null ? (game().players[asked].role === 'mafia' ? 'mafia' : 'citizen') : null;
+    const answer = role === 'elder' && asked !== null ? (isMafiaRole(game().players[asked].role) ? 'mafia' : 'citizen') : null;
     parts.push(makeImage(answer ?? role), make('h2', answer ? `${game().players[asked].name}: ${ROLES[answer].name}` : line.open, 'loud'), make('p', holders, 'holder'));
 
     if (note) parts.push(make('p', note, 'note')); // ميت أو ما له اختيار الليلة

@@ -1,0 +1,21 @@
+/* شكل الفرق في "مين جاوب" و"مين أول". ألوان كل فريق مكتوبة في ملف اللعبة نفسها:
+   --dark = الخلفية، --light = اللون البارز، --text = الكلام، --chip = خلفية اللاعب، --on = الكلام فوق اللون البارز */
+
+input{font:inherit;width:100%;min-height:50px;padding:8px 14px;border:0;border-radius:14px;background:var(--cream);color:var(--ink)}
+#error{color:#ffd9cf;min-height:1.5em}
+.team{background:var(--dark);color:var(--text);border:3px solid var(--light);border-radius:22px;padding:14px;margin-top:14px}
+.team h2{color:var(--light)}
+.team-title{background:none;border-bottom:3px dashed var(--light);border-radius:0;color:var(--light);text-align:center;font:400 28px/1.2 Lalezar,Tajawal,sans-serif}
+.team-title::placeholder{color:var(--light);opacity:1}
+.name-row{display:flex;gap:8px;margin-top:8px}
+.name-row button{flex:none;width:50px;min-height:50px;margin:0;padding:0;font-size:26px}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair .team{padding:12px 10px}
+.pair h2{font-size:22px}
+.news{font-size:20px;color:#ffd257;min-height:1.5em}
+.player{position:relative;text-align:center;margin:8px 0 0;min-height:50px;padding:10px 6px;border:3px solid transparent;border-radius:14px;background:var(--chip);color:var(--text);font-size:18px;overflow-wrap:anywhere}
+.player small{margin-inline-start:6px;color:var(--light);font-size:15px;white-space:nowrap}
+.player[aria-pressed=true]{background:var(--light);color:var(--on)}
+.player[aria-pressed=true] small{color:var(--on)}
+.champion{margin:12px 0;padding:14px;border-radius:22px;background:var(--light);color:var(--on);text-align:center;font:400 40px/1.1 Lalezar,Tajawal,sans-serif}

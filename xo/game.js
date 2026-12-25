@@ -359,20 +359,24 @@ function drawPlay() {
     : over ? 'تعادل! تنعاد الجولة'
     : `الدور على ${teamName(game.turn)}`;
 
-  // قائمة كل فريق: X يمين و O يسار، مرتبة من الأعلى إجابات
-  const best = Math.max(...[...game.teams.X.players, ...game.teams.O.players].map((p) => p.correct));
+  // كل فريق ونقاطه، يمين
   for (const side of ['X', 'O']) {
     const team = game.teams[side];
     const box = make('div', '', 'box' + (!over && game.turn === side ? ' turn' : ''));
     box.append(make('div', `${teamName(side)} (${side})`), make('div', team.wins, 'big'));
-    for (const p of [...team.players].sort((a, b) => b.correct - a.correct)) {
-      const isFirst = best > 0 && p.correct === best; // الأول من الفريقين بلون مختلف
-      const row = make('div', '', isFirst ? 'row first' : 'row');
-      row.append(make('span', p.name), make('span', p.correct));
-      box.append(row);
-    }
     $('side-' + side).replaceChildren(box);
   }
+
+  // الصدارة يسار: كل اللاعبين مع بعض، الأكثر إجابات أول، وكل واحد بلون فريقه
+  const everyone = ['X', 'O'].flatMap((side) => game.teams[side].players.map((p) => ({ ...p, side })));
+  $('rank').replaceChildren(
+    make('h2', 'الصدارة ☝🏻'),
+    ...everyone.sort((a, b) => b.correct - a.correct).map((p) => {
+      const row = make('div', '', `row of-${p.side}`);
+      row.append(make('span', p.name), make('span', p.correct));
+      return row;
+    }),
+  );
 
   $('board').replaceChildren(...game.board.map((symbol, i) => {
     const cell = makeButton('', () => openQuestion(i), line?.includes(i) ? 'win' : !over && isBlack(i) ? 'black' : '');

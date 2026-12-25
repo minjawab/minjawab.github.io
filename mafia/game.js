@@ -34,6 +34,7 @@ let game = {
   judge: 'no',            // no = بدون حكم، والجوال يدير الليل. yes = فيه حكم
   mafia: 1,
   on: { sniper: false, sage: false, joker: false }, // الشايب والدكتور دايم موجودين
+  sageSide: 'town',       // الحكيم مع مين؟ town أو mafia أو random
   winMode: 1,
   reveal: 'none',         // وش ينكشف: none أو killed أو voted أو all
   calm: 'no',             // yes = أول ليلة بدون قتل ولا قنص
@@ -50,6 +51,7 @@ let game = {
   voting: null,           // التصويت بدون حكم: { votes, among }
   lastSaved: null,        // مين أسعفه الدكتور الليلة اللي فاتت
   shotUsed: false,        // القناص استخدم طلقته؟
+  log: [],                // سجل الأحداث، ومنه تنحسب النقاط بالنهاية (points.js)
   winner: null,           // mafia أو citizens أو joker
   defaults: 2,            // رقم نسخة الخيارات الافتراضية
   ...load(),
@@ -134,8 +136,8 @@ function shuffle(list) {
 // ---------- قوانين الفوز ----------
 const noJudge = () => game.judge === 'no' && !!window.autoNight;
 const isAlive = (p) => !p.out;
-const aliveMafia = () => game.players.filter((p) => isAlive(p) && p.role === 'mafia').length;
-const aliveOthers = () => game.players.filter((p) => isAlive(p) && p.role !== 'mafia').length;
+const aliveMafia = () => game.players.filter((p) => isAlive(p) && isMafiaRole(p.role)).length;
+const aliveOthers = () => game.players.filter((p) => isAlive(p) && !isMafiaRole(p.role)).length;
 const hasAlive = (role) => game.players.some((p) => isAlive(p) && p.role === role);
 
 // others = كل اللي مو مافيا (والجوكر معهم)
@@ -155,7 +157,8 @@ function maxMafia() {
   for (let m = MAX_MAFIA; m > 1; m--) if (!mafiaWins(m, n - m)) return m;
   return 1;
 }
-const chosenRoles = () => [...FIXED, ...OPTIONAL.filter((role) => game.on[role])];
+// الحكيم اللي مع المافيا ينحسب من عددهم، مو من الشخصيات
+const chosenRoles = () => [...FIXED, ...OPTIONAL.filter((role) => game.on[role] && !(role === 'sage' && game.sageSide === 'mafia'))];
 const citizensLeft = () => game.players.length - game.mafia - chosenRoles().length;
 
 // ---------- التنقل والتراجع ----------
@@ -191,25 +194,32 @@ function toRoles() {
 }
 
 // ---------- 2) الشخصيات ----------
+// الحكيم ينقلب بس إذا فيه مافيا ثاني يذبح
+const sageCanTurn = () => game.mafia > 1 && noJudge();
+
 // لو تغيّر العدد، نعدّل الاختيارات اللي ما عادت تنفع
 function fixRoles() {
   game.mafia = Math.min(game.mafia, maxMafia());
+  if (!sageCanTurn()) game.sageSide = 'town';
   const extra = OPTIONAL.filter((role) => game.on[role]);
   while (citizensLeft() < 0 && extra.length) game.on[extra.pop()] = false;
 }
 
 function start() {
   // نجهز الكروت: المافيا، ثم الشخصيات، والباقي مواطنين، ثم نخلطها
+  // انقلب الحكيم؟ العشوائي قرعة 50/50، وما أحد يدري إلا هو
+  const turned = game.on.sage && (game.sageSide === 'mafia' || (game.sageSide === 'random' && randomBelow(2) === 1));
   const cards = [
-    ...Array(game.mafia).fill('mafia'),
-    ...chosenRoles(),
-    ...Array(citizensLeft()).fill('citizen'),
+    ...Array(game.mafia - (turned ? 1 : 0)).fill('mafia'),
+    ...(turned ? ['silencer'] : []),
+    ...chosenRoles().filter((role) => !(turned && role === 'sage')),
   ];
+  while (cards.length < game.players.length) cards.push('citizen');
   const mixed = shuffle(cards);
   game.players = game.players.map((p, i) => ({ ...newPlayer(p.name), role: mixed[i] }));
   Object.assign(game, {
     seen: [], round: 1, phase: 'night', night: newNight(),
-    turns: newTurns(), guide: null, silenced: null, lastSilenced: null, voting: null, news: '', lastSaved: null, shotUsed: false, winner: null,
+    turns: newTurns(), guide: null, silenced: null, lastSilenced: null, voting: null, news: '', lastSaved: null, shotUsed: false, winner: null, log: [],
   });
   past = [];
   shown = new Set();
@@ -248,7 +258,7 @@ function startNight() {
 let autoNight = null;
 function drawNight() {
   autoNight ??= window.autoNight({
-    game: () => game, make, makeButton, makeImage, isAlive, isCalmNight, save, randomBelow, morning,
+    game: () => game, make, makeButton, makeImage, isAlive, isCalmNight, save, randomBelow, morning, log,
     canUndo: () => past.length > 0,
     undo: () => { stopNight(); undo(); },
     forget: () => { past = []; }, // بدأ الليل؟ ما نبي أحد يرجع ويشوف اختيارات غيره
@@ -304,6 +314,17 @@ function choose(action, i) {
   save();
 }
 
+// نسجل وش صار بس. النقاط تنحسب بشاشة الفوز
+function log(event) {
+  game.log.push(event);
+}
+// التصويت: مين صوّت على مين، ومين طلع. مع الحكم ما نعرف مين صوّت، فما نسجل
+function logVote(out, votes = game.voting && game.voting.votes) {
+  if (!votes) return;
+  const voters = [...game.players.keys()].filter((i) => isAlive(game.players[i]));
+  log({ type: 'vote', votes: voters.map((voter, n) => [voter, votes[n]]), out });
+}
+
 function takeOut(i, how) {
   game.players[i].out = how;
 }
@@ -312,8 +333,9 @@ function takeOut(i, how) {
 // اللي أسعفه الدكتور ينجو من الطلقة، بس القناص يدفع ثمن غلطته.
 function shoot(target, saved) {
   game.shotUsed = true;
+  log({ type: 'shot', target, died: target !== saved });
   if (target !== saved) takeOut(target, 'sniped');
-  if (game.players[target].role === 'mafia') return;
+  if (isMafiaRole(game.players[target].role)) return;
   const sniper = game.players.findIndex((p) => p.role === 'sniper');
   if (isAlive(game.players[sniper])) takeOut(sniper, 'backfire');
 }
@@ -324,7 +346,12 @@ function morning() {
   const before = game.players.map(isAlive);
 
   if (sniped !== null) shoot(sniped, saved); // القناص يطلق حتى لو انقتل بنفس الليلة
-  if (killed !== null && killed !== saved && isAlive(game.players[killed])) takeOut(killed, 'killed');
+  if (killed !== null && killed !== saved && isAlive(game.players[killed])) {
+    takeOut(killed, 'killed');
+    log({ type: 'kill', target: killed });
+  }
+  if (killed !== null && killed === saved) log({ type: 'save', target: saved });
+  if (game.silenced !== null) log({ type: 'silence', target: game.silenced });
 
   game.lastSaved = saved;
   game.night = newNight();
@@ -398,8 +425,9 @@ function defend(i, votes, back = closeBox) {
 }
 
 // اقتنعوا فيه، أو ما طلع أحد: الليل يبدأ على طول
-function stay(news) {
+function stay(news, votes) {
   remember();
+  logVote(null, votes);
   nextNight(news);
 }
 
@@ -413,6 +441,7 @@ let drawVote = null;
 
 function voteOut(i, how) {
   remember();
+  logVote(i);
   game.voting = null;
   game.screen = 'board';
   takeOut(i, how);
@@ -615,6 +644,53 @@ function makeOptions(id, choices, current, onPick) {
   }));
 }
 
+// ---------- ورقة الحكيم اللي تنقلب ----------
+const SAGE_SIDES = { town: 'معكم 😇', mafia: 'مافيا 🤫', random: 'عشوائي 🎲' };
+let shownSide = null; // وش كانت الورقة تعرض قبل، عشان نقلبها قدامهم
+
+// الورقة لها وجهين فوق بعض: الحكيم، وخلفه مافيا التسكيت. CSS يلفها
+function makeSageSlot(card) {
+  const side = game.on.sage ? game.sageSide : 'town';
+  const face = (role, name, about) => {
+    const el = make('span', '', `face ${role}`);
+    el.append(makeImage(role), make('b', name), make('small', about));
+    return el;
+  };
+  const isRandom = side === 'random';
+  const front = face('sage', isRandom ? 'حكيم.. ولا مافيا؟' : ROLES.sage.name,
+    isRandom ? 'ممكن معكم، وممكن مع المافيا. ما يدري إلا هو!' : ROLES.sage.about);
+  const half = makeImage('silencer'); // نص وجهه الشرير، يطلع مع العشوائي
+  half.className = 'half-evil';
+  front.append(half);
+  const flip = make('span', '', `flip ${shownSide || side}`);
+  flip.append(front, face('silencer', ROLES.silencer.name, 'مع المافيا وينحسب منهم. هم يذبحون وهو يسكّت'));
+  card.append(flip);
+  card.classList.toggle('evil', side === 'mafia');
+
+  const slot = make('div', '', 'slot');
+  slot.append(card);
+  if (game.on.sage && noJudge()) {
+    const sides = make('div', '', 'sides');
+    sides.append(...Object.entries(SAGE_SIDES).map(([key, text]) => {
+      const b = makeButton(text, () => { game.sageSide = key; draw(); });
+      b.setAttribute('aria-pressed', key === side);
+      b.disabled = key !== 'town' && !sageCanTurn();
+      return b;
+    }));
+    slot.append(sides);
+    if (!sageCanTurn()) slot.append(make('p', 'الباقي يحتاج 2 مافيا', 'need'));
+  }
+
+  // نرسمها على وضعها القديم، ثم نغيّر الكلاس بعد لحظة، فالمتصفح يحرّكها بدال ما تتغيّر فجأة
+  if (shownSide && shownSide !== side) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      flip.className = `flip moving ${side}`;
+    }));
+  }
+  shownSide = side;
+  return slot;
+}
+
 function drawRoles() {
   fixRoles();
   save();
@@ -644,6 +720,7 @@ function drawRoles() {
     const b = makeButton('', () => { game.on[role] = !game.on[role]; draw(); }, 'role');
     b.setAttribute('aria-pressed', game.on[role]);
     b.disabled = !game.on[role] && left === 0; // ما بقى لاعبين لها
+    if (role === 'sage') return makeSageSlot(b);
     b.append(makeImage(role), make('b', ROLES[role].name), make('small', ROLES[role].about));
     return b;
   }));
@@ -675,8 +752,8 @@ function drawDeal() {
   }
   if (dealStep === 'card') {
     const player = game.players[holder];
-    const friends = game.players.filter((p) => p !== player && p.role === 'mafia').map((p) => p.name);
-    const about = player.role === 'mafia' && friends.length ? `${friends.length > 1 ? 'أخوياك' : 'خويك'}: ${friends.join(' و')}` : undefined;
+    const friends = game.players.filter((p) => p !== player && isMafiaRole(p.role)).map((p) => p.name);
+    const about = isMafiaRole(player.role) && friends.length ? `${player.role === 'silencer' ? `${ROLES.silencer.about} ` : ''}${friends.length > 1 ? 'أخوياك' : 'خويك'}: ${friends.join(' و')}` : undefined;
     return $('deal').replaceChildren(
       make('h2', `${player.name}، أنت`),
       makeCard(player.role, undefined, about),
@@ -795,15 +872,35 @@ function makeTile(p, i) {
   const secret = makeButton(isShown ? ROLES[p.role].name : 'اكشف الدور', () => {
     if (isShown) shown.delete(i); else shown.add(i);
     draw();
-  }, 'secret' + (isShown && p.role === 'mafia' ? ' is-mafia' : ''));
+  }, 'secret' + (isShown && isMafiaRole(p.role) ? ' is-mafia' : ''));
   tile.append(secret);
   return tile;
+}
+
+// \u200E = علامة مخفية تخلي السالب يطلع قبل الرقم بالعربي
+const signed = (n) => `\u200E${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+
+// تفاصيل نقاط لاعب: ذبح ×2 = +60
+function showScore(p, { total, lines }) {
+  const list = make('div', '', 'score');
+  list.append(...lines.map(({ text, times, points }) => {
+    const row = make('div', '', points < 0 ? 'minus' : '');
+    row.append(make('span', times > 1 ? `${text} ×${times}` : text), make('b', signed(points)));
+    return row;
+  }));
+  openBox(
+    makeImage(p.role),
+    make('h2', `${ROLES[p.role].name} ${p.name}`),
+    lines.length ? list : make('p', 'ما سوى شي يجيب نقاط أو ينقصها'),
+    make('div', `المجموع ${signed(total)}`, 'big'),
+    makeButton('تمام', () => $('box').close()),
+  );
 }
 
 function drawResult() {
   const names = (role) => game.players.filter((p) => p.role === role).map((p) => p.name).join(' و');
   const card = {
-    mafia: () => makeCard('mafia', 'فازت المافيا!', names('mafia')),
+    mafia: () => makeCard('mafia', 'فازت المافيا!', game.players.filter((p) => isMafiaRole(p.role)).map((p) => p.name).join(' و')),
     citizens: () => makeCard('citizen', 'فاز المواطنين!', 'طلّعوا كل المافيا'),
     joker: () => makeCard('joker', `الجوكر: ${names('joker')}\n🤡😂`, 'ضحك عليكم وفاز لحاله'),
   }[game.winner]();
@@ -834,14 +931,31 @@ function drawResult() {
   const of = (check) => game.players.filter((p) => check(p.role));
   const list = make('div');
   list.append(
-    group('المافيا', 'mafia', 'people', of((role) => role === 'mafia'), withPicture),
-    group('الشخصيات', '', 'people', of((role) => role !== 'mafia' && role !== 'citizen'), withPicture),
+    group('المافيا', 'mafia', 'people', of(isMafiaRole), withPicture),
+    group('الشخصيات', '', 'people', of((role) => !isMafiaRole(role) && role !== 'citizen'), withPicture),
     group('المواطنين', '', 'crowd', of((role) => role === 'citizen'), nameOnly),
   );
+  // الصدارة يسار: مرتبة بالنقاط، ولون كل واحد يدل على شخصيته. تضغط الاسم تطلع التفاصيل
+  const rank = make('aside', '', 'rank');
+  if (noJudge()) {
+    const scores = scoreGame(game.players, game.log, game.winner);
+    const order = [...game.players.keys()].sort((a, b) => scores[b].total - scores[a].total);
+    rank.append(make('h2', 'الصدارة ☝🏻'), ...order.map((i) => {
+      const p = game.players[i];
+      const row = makeButton('', () => showScore(p, scores[i]), `row as-${p.role}`);
+      const text = make('span', '', 'who');
+      text.append(make('small', ROLES[p.role].name), p.name);
+      row.append(makeImage(p.role), text, make('b', signed(scores[i].total)));
+      return row;
+    }));
+  }
+  const pair = make('div', '', noJudge() ? 'with-rank' : '');
+  pair.append(list, ...(noJudge() ? [rank] : []));
+
   $('result').replaceChildren(
     make('h1', 'فوووووز!'),
     card,
-    list,
+    pair,
     makeButton('لعبة جديدة بنفس الأسماء', () => go('roles')),
     ...(past.length ? [makeButton('تراجع عن آخر حركة', undo, 'quiet')] : []),
   );

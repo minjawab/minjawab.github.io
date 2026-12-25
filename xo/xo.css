@@ -33,16 +33,19 @@ input{font:inherit;width:100%;height:48px;padding:0 14px;border:0;border-radius:
 input::placeholder{color:#6b5d48}
 
 /* ===== شاشة اللعب ===== */
-/* الجوال: القائمتين فوق والشبكة تحت. الشاشة العريضة: الشبكة بينهم */
-#arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"x o" "board board";gap:14px 12px;align-items:start;margin-top:14px}
+/* الجوال: الفريقين يمين والصدارة يسار، والشبكة تحت. الشاشة العريضة: الشبكة بينهم */
+#arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"x rank" "o rank" "board board";gap:10px 12px;align-items:start;margin-top:14px}
+#rank{grid-area:rank;background:var(--deep);border-radius:20px;padding:10px}
+#rank h2{font-size:22px;margin-bottom:6px}
+#rank .row{margin-top:5px;padding:5px 12px;border-radius:10px;font-size:16px}
+.of-X{background:#55804a}
+.of-O{background:var(--brown)}
 #side-X{grid-area:x}#side-O{grid-area:o}#board{grid-area:board}
 @media(min-width:660px){
   body[data-screen=play] main{max-width:940px}
-  #arena{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"x board o";gap:18px}
+  #arena{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"x board rank" "o board rank";grid-template-rows:auto 1fr;gap:18px}
   #arena #board{width:100%}
 }
-.box .row{font-size:16px;padding:4px 10px;border-radius:10px;text-align:start}
-.box .row.first{background:#ffd257;color:var(--ink)}
 .box{background:var(--deep);border:4px solid transparent;border-radius:20px;padding:10px;text-align:center;overflow-wrap:anywhere}
 .box.turn{border-color:var(--cream)}
 .box .big{font-size:36px}

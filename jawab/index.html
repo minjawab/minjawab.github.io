@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مين جاوب؟</title>
+<meta name="description" content="فريقين و6 فئات، وكل سؤال بـ100 أو 200 أو 300. مين جاوب؟">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700&display=swap">
+<!-- الشكل المشترك، ثم شكل الفرق، ثم شكل هالصفحة -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../shared/teams.css">
+<link rel="stylesheet" href="jawab.css">
+</head>
+<body data-teams="الفريق الأزرق،الفريق الذهبي">
+<main>
+<button id="to-home">الرئيسية ⌂</button>
+<!-- خمس شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+
+<!-- 1) الفئات -->
+<section id="cats" hidden>
+  <h1>مين جاوب؟</h1>
+  <p id="cat-count" aria-live="polite"></p>
+  <div id="cat-list"></div>
+  <button id="cat-random" class="quiet">اختر لي عشوائي 🎲</button>
+  <button id="to-names">التالي</button>
+</section>
+
+<!-- 2) الأسماء -->
+<section id="names" hidden>
+  <h2>الفرق واللاعبين</h2>
+  <div id="name-teams"></div>
+  <p id="error" role="alert"></p>
+  <button id="start">ابدأ اللعب</button>
+  <button id="to-cats" class="quiet">رجوع للفئات</button>
+</section>
+
+<!-- 3) لوحة 100 و200 و300 -->
+<section id="board" hidden></section>
+
+<!-- 4) السؤال، ثم مين جاوب؟ -->
+<section id="question" hidden></section>
+
+<!-- 5) النتيجة ورجل المباراة -->
+<section id="result" hidden></section>
+</main>
+<script src="../suggest.js"></script>
+<script src="../xo/questions.js"></script><!-- نفس أسئلة XO -->
+<script src="levels.js"></script><!-- وش السهل ووش الوسط -->
+<script src="../shared/teams.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

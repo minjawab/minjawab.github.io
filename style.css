@@ -28,7 +28,9 @@ dialog button.none{background:var(--ink)}
 /* زر ونافذة الاقتراحات: يطلعون في الرئيسية وشاشة النتيجة بس */
 #suggest-open{position:fixed;left:16px;bottom:16px;width:auto;min-height:46px;margin:0;padding:8px 18px;border-radius:23px;background:var(--brown);color:#fff;font-size:17px;box-shadow:0 3px 0 #5f4822}
 body:not([data-screen=home]):not([data-screen=result]) #suggest-open{display:none}
-body[data-screen=home] main,body[data-screen=result] main{padding-bottom:86px}
+body[data-screen=home] main{padding-bottom:86px}
+/* في شاشة النتيجة ينزل تحت كل شي، عشان ما يغطي الصدارة */
+body[data-screen=result] #suggest-open{position:static;display:block;margin:0 auto 28px}
 textarea{font:inherit;display:block;width:100%;height:130px;margin-top:12px;padding:12px;border:3px solid var(--brown);border-radius:14px;background:#fff;color:var(--ink);resize:vertical}
 #suggest a{display:block;margin-top:10px;text-align:center;color:var(--green)}
 #suggest button:disabled{opacity:.5}

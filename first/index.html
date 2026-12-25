@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مين أول؟ | مين جاوب؟</title>
+<meta name="description" content="مواجهة أسئلة واحد ضد واحد، والجوال بينكم على الطاولة">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700&display=swap">
+<!-- الشكل المشترك، ثم شكل هالصفحة -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../shared/teams.css">
+<link rel="stylesheet" href="first.css">
+</head>
+<body data-teams="الفريق البرتقالي،الفريق البيج">
+<main>
+<button id="to-home">الرئيسية ⌂</button>
+<!-- ثلاث شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+
+<!-- 1) الأسماء -->
+<section id="names" hidden>
+  <h1>مين أول؟</h1>
+  <p>حطوا الجوال بينكم على الطاولة. اللي يضغط أول يجاوب، والخسران يطلع!</p>
+  <div id="setup">
+    <div id="name-teams"></div>
+    <p id="error" role="alert"></p>
+    <button id="start">ابدأ ⚡</button>
+  </div>
+  <!-- تطلع بدال الأسماء لو فيه لعبة ما خلصت -->
+  <div id="paused" hidden>
+    <button id="resume">كمّل اللعب ⚡</button>
+    <button id="restart" class="quiet">لعبة جديدة</button>
+  </div>
+</section>
+
+<!-- 2) المواجهة: تملي الشاشة كلها، وفيها يختارون مين دوره -->
+<section id="duel" hidden></section>
+
+<!-- 3) النتيجة -->
+<section id="result" hidden></section>
+</main>
+<script src="../suggest.js"></script>
+<script src="../xo/questions.js"></script><!-- نفس أسئلة XO -->
+<script src="../shared/teams.js"></script>
+<script src="duel.js"></script><!-- المواجهة: مين يضغط أول؟ -->
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+/* شكل لعبة "مين أول؟" بس. اللون الطاغي: برتقالي */
+/* نغيّر ألوان style.css لهالصفحة بس */
+:root{--green:#b94a0c;--deep:#8a3406}
+.team-0{--dark:#c4520f;--light:#ffd9a8;--text:#fff;--chip:#0000004d;--on:var(--ink)}
+.team-1{--dark:var(--cream);--light:#b3470a;--text:var(--ink);--chip:#b3470a2b;--on:#fff}
+.news{color:var(--cream)}
+/* خانات الفريق البيج لونها مثل خلفيته، فنخليها أبيض بإطار */
+.team-1 .name-row input,.team-1 .name-row button{background:#fff;border:2px solid var(--light)}
+/* اللي طلع: شخط قطري فوق اسمه */
+.player.out::after{content:"";position:absolute;inset:0;border-radius:11px;background:linear-gradient(to top right,transparent calc(50% - 3px),var(--light) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 3px))}
+
+/* المواجهة: نصين يملون الشاشة، والأول مقلوب للي قدامك */
+#duel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#0f0d0b;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.half{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px 14px;background:var(--dark);color:var(--text);transition:opacity .15s}
+.half.team-0{transform:rotate(180deg)}
+.half.waiting{opacity:.4}
+.half.active{box-shadow:inset 0 0 0 7px var(--light)}
+.talk{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;width:100%}
+.half .note{text-align:center;color:var(--light);font:400 clamp(20px,3.6vh,34px)/1.2 Lalezar,Tajawal,sans-serif;min-height:1.2em}
+.question{margin:4px 0;font-size:clamp(20px,3.7vh,38px);line-height:1.35}
+/* الكلمات موجودة من البداية بس مخفية، عشان السطور ما تتحرك وهي تطلع */
+.word{visibility:hidden}
+.word.on{visibility:visible}
+.who{font-size:16px;opacity:.85}
+.buzz,.answer{display:flex;align-items:center;justify-content:center;width:min(100%,440px);height:clamp(76px,15vh,150px);margin:0;border-radius:999px;text-align:center;font:400 clamp(30px,5.5vh,52px)/1.05 Lalezar,Tajawal,sans-serif}
+.buzz{background:var(--light);color:var(--on);box-shadow:0 8px 0 #0f0d0b80;touch-action:none}
+.buzz:active:enabled{transform:translateY(6px);box-shadow:0 2px 0 #0f0d0b80}
+.buzz:disabled{filter:grayscale(.7) brightness(.6)}
+.half.active .buzz{filter:none}
+.answer{border:4px dashed var(--light);border-radius:26px;padding:6px 14px;color:var(--text);font-size:clamp(24px,4.4vh,44px)}
+.bar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:6px 10px;background:#0f0d0b}
+.bar button{width:auto;flex:1 1 0;max-width:240px;min-height:46px;margin:0;padding:6px 12px}
+.bar b{flex:1 1 0;text-align:center;font-size:17px}
+.bar .exit{flex:none;background:none;color:var(--cream);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.bar .right{background:#8fcf7a}
+.bar .wrong{background:#ff8b7b}
+/* اظهر الجواب: دائرة بالنص، ونصها مايل ومكتوب للجهتين */
+.bar{position:relative}
+.bar .round{position:absolute;z-index:1;top:50%;left:50%;width:148px;height:148px;max-width:none;padding:0;border-radius:50%;border:5px solid #0f0d0b;background:linear-gradient(-25deg,var(--cream) 50%,#ff9a4d 50%);transform:translate(-50%,-50%);font:400 20px/1 Lalezar,Tajawal,sans-serif}
+.round span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:42px;transform:rotate(-25deg)}
+.round span:first-child{transform:rotate(155deg)}
+
+/* مين دوره؟ */
+.half h2{font-size:clamp(28px,5vh,44px);color:var(--light)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto 0;overflow:auto}
+.choices .player{margin:0;min-height:clamp(38px,7vh,64px);padding:4px;font-size:19px}
+.choices.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.choices.many .player{min-height:clamp(34px,5.5vh,60px);font-size:16px;line-height:1.1}
+.choices .player:enabled{background:var(--light);color:var(--on)}
+.choices .player:enabled small{color:var(--on)}
+.winner{margin-top:auto;font:400 clamp(30px,6vh,54px)/1.1 Lalezar,Tajawal,sans-serif;text-align:center}
+.winner~.who{margin-bottom:auto}
+
+/* الجوال بالعرض: المكان ضيق، فنصغّر */
+@media (max-height:480px){
+  .half{gap:2px;padding:4px 12px 8px}
+  .who{display:none}
+  .buzz,.answer{height:56px}
+  .bar{min-height:48px;padding:2px 10px}
+  .bar button{min-height:40px}
+  .question{font-size:18px}
+  .bar .round{width:100px;height:100px;font-size:14px}
+  .round span{padding-top:28px}
+  .half h2{font-size:22px}
+  .choices,.choices.many{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none}
+}
+@media (max-height:600px){.half h2{margin-top:-16px}}

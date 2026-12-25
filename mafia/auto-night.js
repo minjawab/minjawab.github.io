@@ -64,14 +64,24 @@ window.autoNight = (tools) => {
     const { turns, night, lastSaved, lastSilenced } = game();
     const others = (check = () => true) => [...game().players.keys()].filter((n) => n !== i && isAlive(player(n)) && check(player(n)));
 
-    if (role === 'mafia') {
-      const friends = [...game().players.keys()].filter((n) => n !== i && player(n).role === 'mafia' && isAlive(player(n)));
+    if (isMafiaRole(role)) {
+      const friends = [...game().players.keys()].filter((n) => n !== i && isMafiaRole(player(n).role) && isAlive(player(n)));
       const votes = friends.filter((n) => n in turns.votes);
-      const notes = friends.map((n) => (n in turns.votes ? `🔴 خويك ${player(n).name} اختار ${player(turns.votes[n]).name}` : `خويك بالمافيا: ${player(n).name}`));
+      const notes = friends.map((n) => (n in turns.votes ? `🔴 خويك ${player(n).name} اختار ${player(turns.votes[n]).name}` : `خويك بالمافيا: ${player(n).name}${player(n).role === 'silencer' ? ' 🤐' : ''}`));
+      // المسكّت: يشوف مين انذبح (🔪) ويقدر يختاره احتياط، لأن الدكتور ممكن يسعفه
+      const killersLeft = friends.some((n) => player(n).role === 'mafia');
+      if (role === 'silencer' && killersLeft) {
+        return {
+          text: 'مين تسكّت بكرة؟ 🤐', notes, targets: others((p) => !isMafiaRole(p.role)),
+          tags: Object.fromEntries(votes.map((n) => [turns.votes[n], '🔪🩸 مقتول'])),
+          blocked: lastSilenced, done: (n) => { game().silenced = n; turns.silence = n; },
+        };
+      }
       if (tools.isCalmNight()) return { text: 'ليلة هادية، ما فيها قتل', notes };
       return {
-        text: 'صوّت: مين تقتلون؟', notes,
-        targets: others((p) => p.role !== 'mafia'),
+        text: role === 'silencer' ? 'ماتوا أخوياك، والسكين صارت معك 🔪 مين تذبح؟' : 'صوّت: مين تقتلون؟', notes,
+        tags: turns.silence === undefined ? {} : { [turns.silence]: '🤐 مسكّت' },
+        targets: others((p) => !isMafiaRole(p.role)),
         marked: votes.map((n) => turns.votes[n]),
         done: (n) => { turns.votes[i] = n; },
         must: true, // ما اختار؟ الجوال يختار عنه
@@ -115,6 +125,7 @@ window.autoNight = (tools) => {
 
     function reveal() {
       revealed = true;
+      tools.log({ type: 'seen', target: picked });
       endsAt = Math.max(endsAt, Date.now() + ANSWER_SECONDS * 1000);
       drawBody();
     }
@@ -122,7 +133,7 @@ window.autoNight = (tools) => {
     function drawBody() {
       const parts = [];
       if (revealed) { // جواب الشايب: مافيا أو مواطن، حتى لو كان شخصية ثانية
-        const seen = player(picked).role === 'mafia' ? 'mafia' : 'citizen';
+        const seen = isMafiaRole(player(picked).role) ? 'mafia' : 'citizen';
         const face = makeImage(seen);
         face.className = 'face';
         parts.push(face, make('h1', `${player(picked).name}: ${ROLES[seen].name}`));
@@ -143,6 +154,7 @@ window.autoNight = (tools) => {
           });
           b.disabled = isBlocked || (revealed && n !== picked);
           b.setAttribute('aria-pressed', n === picked);
+          if (job.tags && job.tags[n]) b.append(make('small', job.tags[n])); // وش سوى فيه خويك
           if (job.marked?.includes(n)) b.classList.add('marked'); // نقطة حمراء: خويك صوّت عليه
           return b;
         }));
@@ -219,7 +231,7 @@ window.autoNight = (tools) => {
     const most = Math.max(0, ...votes.map(count));
     let top = [...new Set(votes)].filter((n) => count(n) === most);
     // الصفحة تحدّثت بنص دور المافيا وضاع الصوت؟ نختار عشوائي
-    if (!top.length) top = [...players.keys()].filter((n) => isAlive(players[n]) && players[n].role !== 'mafia');
+    if (!top.length) top = [...players.keys()].filter((n) => isAlive(players[n]) && !isMafiaRole(players[n].role));
     night.killed = top[randomBelow(top.length)];
   }
 

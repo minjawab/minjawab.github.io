@@ -48,8 +48,9 @@ window.voting = (tools) => {
 
     // "ولا أحد" أكثر من أي شخص، أو تعادلوا مرتين؟ ما يطلع أحد، والليل يبدأ
     if (nobodyWins || top.length > 1 && among) {
+      const all = [...game().voting.votes];
       game().voting.votes.pop(); // عشان زر التراجع يرجّعهم لآخر واحد صوّت
-      return tools.stay('ما طلع أحد');
+      return tools.stay('ما طلع أحد', all);
     }
     box.replaceChildren(
       make('h1', 'تعادل!'),

@@ -37,12 +37,21 @@ const ROLES = {
     night: 'الحكيم يختار واحد يسكّته',
     image: 'images/sage.svg',
   },
+  // الحكيم لما ينقلب مع المافيا
+  silencer: {
+    name: 'مافيا التسكيت',
+    about: 'أنت مع المافيا! هم يذبحون، وأنت تسكّت واحد كل ليلة. ماتوا كلهم؟ السكين لك.',
+    image: 'images/silencer.svg',
+  },
   joker: {
     name: 'جوكر',
     about: 'خلهم يشكون فيك! إذا طلعوك بالتصويت تفوز لحالك.',
     image: 'images/joker.svg',
   },
 };
+
+// مين يعتبر من فريق المافيا؟ نسأل من هنا بدال ما نكتب الأسماء بكل مكان
+const isMafiaRole = (role) => role === 'mafia' || role === 'silencer';
 
 // موجودين دايم في كل لعبة
 const FIXED = ['elder', 'doctor'];

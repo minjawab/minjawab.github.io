@@ -1,0 +1,79 @@
+/* شكل لعبة "مين جاوب" بس. اللون الطاغي: سماوي */
+/* نغيّر ألوان style.css لهالصفحة بس */
+:root{--green:#1d7199;--deep:#124d6b}
+.team-0{--dark:#0b3248;--light:#8fdcff;--text:#fff;--chip:#ffffff1f;--on:var(--ink)}
+.team-1{--dark:#5a3d10;--light:#ffc657;--text:#fff;--chip:#ffffff1f;--on:var(--ink)}
+main{max-width:1000px}
+#cats,#names,#question,#result{max-width:620px;margin:auto}
+.icon{display:block;width:58px;flex:none}
+.icon svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.icon .f,.icon text{fill:currentColor;stroke:none}
+.icon text{font-family:Lalezar,Tajawal,sans-serif}
+
+/* الفئات */
+#cat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:14px}
+.cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;min-height:104px;padding:8px 4px;font-size:16px;background:var(--deep);color:var(--cream);border:4px solid transparent}
+.cat[aria-pressed=true]{background:var(--cream);color:var(--ink);border-color:var(--brown)}
+.cat:disabled,#to-names:disabled{opacity:.45}
+
+/* النقاط: الفريق اللي عليه الدور ينوّر */
+.scores .team{margin-top:0;padding:8px}
+.scores h2{font-size:20px}
+.scores .big{font-size:44px}
+#board .scores .team:not(.now){border-color:transparent;opacity:.75}
+.news{margin:10px 0 0}
+.turn{margin:6px 0 14px;padding:10px;border-radius:18px;background:var(--light);color:var(--on);font:400 clamp(30px,8.5vw,46px)/1.15 Lalezar,Tajawal,sans-serif}
+
+/* الفئات يمين والصدارة يسار */
+.arena{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:8px;align-items:start}
+.rank{background:var(--deep);border-radius:18px;padding:8px 6px}
+.rank h2{font-size:19px;margin-bottom:6px}
+.rank .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;margin-top:5px;padding:5px 8px;border-radius:10px;background:var(--light);color:var(--on);font-size:14px;line-height:1.35}
+.rank .row span{overflow-wrap:anywhere}
+#result .rank{margin-bottom:14px;padding:12px}
+#result .rank h2{font-size:26px}
+#result .rank .row{font-size:18px;padding:8px 14px}
+
+/* اللوحة: كل فئة ومربعاتها الثلاثة */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.column{background:var(--deep);border-radius:18px;padding:8px}
+.title{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;font-size:17px}
+.column .title{flex-direction:column;gap:0;font-size:15px;line-height:1.2;text-align:center;min-height:72px}
+.column .icon{width:46px}
+.cells{display:grid;gap:6px;margin-top:6px}
+.cell{margin:0;min-height:46px;padding:4px;font:400 27px/1 Lalezar,Tajawal,sans-serif}
+.cell:disabled{background:#0000004d;color:#fff9;font:700 14px/1.15 Tajawal,sans-serif}
+.cell.by:disabled{background:var(--dark);color:var(--light);border:2px solid var(--light)}
+@media (min-width:720px){
+  .arena{grid-template-columns:minmax(0,1fr) 230px;gap:16px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .rank{padding:14px}
+  .rank h2{font-size:28px}
+  .rank .row{font-size:18px;padding:8px 14px}
+  .column .title{font-size:18px}
+}
+.edit{background:var(--deep);color:var(--cream)}
+
+/* السؤال */
+#question{text-align:center}
+.value{margin-inline-start:8px;padding:2px 16px;border-radius:14px;background:#ffd257;color:var(--ink);font:400 26px/1.3 Lalezar,Tajawal,sans-serif}
+.text{margin:26px 0 18px;font-size:clamp(32px,8.5vw,54px)}
+.clock{font-size:64px}
+.clock.low{color:#ffb4a8}
+.answer{margin:0 0 20px;padding:14px;border:4px dashed #ffd257;border-radius:24px;color:#ffd257;font-size:clamp(30px,8vw,46px)}
+.nobody{background:#0f0d0b;color:var(--cream);border:3px solid transparent}
+/* المختار ينوّر، والباقي يبهت شوي */
+#question .player{transition:transform .12s}
+#question .player[aria-pressed=true]{transform:scale(1.06);border-color:#fff;box-shadow:0 0 0 4px var(--light);font-size:21px}
+.nobody[aria-pressed=true]{border-color:#ffd257;color:#ffd257}
+.confirm{margin-top:16px;min-height:62px;background:#ffd257;font-size:22px}
+.confirm:disabled{opacity:.45}
+
+/* المنصة */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:22px 0;border-bottom:10px solid var(--brown);text-align:center}
+.place b,.place small{display:block;overflow-wrap:anywhere}
+.place b{font-size:20px}
+.crown{color:#ffd257;font-size:16px}
+.step{margin-top:6px;border-radius:14px 14px 0 0;background:var(--light);color:var(--ink);font:400 34px/1 Lalezar,Tajawal,sans-serif;padding-top:10px;height:60px}
+.place-1 .step{height:120px;font-size:52px}
+.place-2 .step{height:84px}
