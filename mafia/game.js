@@ -16,17 +16,22 @@ const REVEAL = {
   voted: 'التصويت',
   all: 'الكل',
 };
+// خيار "فيه حكم" مخفي الحين. تبيه يرجع؟ غيّر false إلى true
+const JUDGE_OPTION = false;
+const JUDGE = { yes: 'فيه حكم', no: 'بدون حكم' };
 const CALM = { no: 'إيه، فيها قتل', yes: 'لا، ليلة هادية' };
 // كيف طلع اللاعب من اللعبة
-const OUT = { killed: 'مقتول', sniped: 'قنصه القناص', backfire: 'مات مع هدفه', voted: 'برا بالتصويت', unanimous: 'برا بالإجماع' };
+const OUT = { killed: 'ذبحوه المافيا', sniped: 'قنصه القناص', backfire: 'مات مع هدفه', voted: 'طلع بالتصويت', unanimous: 'طلع بالإجماع' };
 
 // ---------- حالة اللعبة ----------
 const newPlayer = (name = '') => ({ name, role: null, out: null });
 const newNight = () => ({ killed: null, saved: null, sniped: null }); // أرقام اللاعبين
+const newTurns = () => ({ done: [], votes: {} }); // بدون حكم: مين جاه الدور، وأصوات المافيا
 
 let game = {
-  screen: 'names',        // names ثم roles ثم deal ثم board ثم result
+  screen: 'names',        // names ثم roles ثم deal ثم board ثم result (وبدون حكم فيه night وvote)
   players: Array.from({ length: MIN_PLAYERS }, () => newPlayer()),
+  judge: 'no',            // no = بدون حكم، والجوال يدير الليل. yes = فيه حكم
   mafia: 1,
   on: { sniper: false, sage: false, joker: false }, // الشايب والدكتور دايم موجودين
   winMode: 1,
@@ -37,7 +42,12 @@ let game = {
   round: 1,
   phase: 'night',         // night أو day
   night: newNight(),
+  turns: newTurns(),
+  guide: null,            // وين وصل الحكم بتمشية الليل
   silenced: null,         // رقم المسكّت
+  lastSilenced: null,     // مين سكّته الحكيم الليلة اللي فاتت
+  news: '',               // وش صار بآخر تصويت
+  voting: null,           // التصويت بدون حكم: { votes, among }
   lastSaved: null,        // مين أسعفه الدكتور الليلة اللي فاتت
   shotUsed: false,        // القناص استخدم طلقته؟
   winner: null,           // mafia أو citizens أو joker
@@ -63,6 +73,11 @@ function load() {
       delete saved.reveal;
       delete saved.mafia;
       delete saved.calm;
+    }
+    // لعبة محفوظة من أيام الحكم؟ نرجّعها للشخصيات بنفس الأسماء
+    if (saved && !JUDGE_OPTION && saved.judge !== 'no') {
+      saved.judge = 'no';
+      if (['deal', 'board'].includes(saved.screen)) saved.screen = 'roles';
     }
     return saved;
   } catch { return null; }
@@ -117,6 +132,7 @@ function shuffle(list) {
 }
 
 // ---------- قوانين الفوز ----------
+const noJudge = () => game.judge === 'no' && !!window.autoNight;
 const isAlive = (p) => !p.out;
 const aliveMafia = () => game.players.filter((p) => isAlive(p) && p.role === 'mafia').length;
 const aliveOthers = () => game.players.filter((p) => isAlive(p) && p.role !== 'mafia').length;
@@ -193,12 +209,14 @@ function start() {
   game.players = game.players.map((p, i) => ({ ...newPlayer(p.name), role: mixed[i] }));
   Object.assign(game, {
     seen: [], round: 1, phase: 'night', night: newNight(),
-    silenced: null, lastSaved: null, shotUsed: false, winner: null,
+    turns: newTurns(), guide: null, silenced: null, lastSilenced: null, voting: null, news: '', lastSaved: null, shotUsed: false, winner: null,
   });
   past = [];
   shown = new Set();
   dealStep = 'pick';
   stopTalk();
+  // بدون حكم وأول ليلة فيها قتل؟ كل واحد يشوف كرته ويختار بنفس الدور
+  if (noJudge() && !isCalmNight()) return startNight();
   go('deal');
 }
 
@@ -220,6 +238,27 @@ function setDeal(step) {
 }
 
 // ---------- 4) الليل ----------
+// مع حكم: اللوحة وفوقها تمشية الليل. بدون حكم: شاشة الليل اللي تدور على الكل
+function startNight() {
+  stopNight();
+  if (noJudge()) return go('night');
+  go('board');
+  if (window.nightGuide) startGuide();
+}
+let autoNight = null;
+function drawNight() {
+  autoNight ??= window.autoNight({
+    game: () => game, make, makeButton, makeImage, isAlive, isCalmNight, save, randomBelow, morning,
+    canUndo: () => past.length > 0,
+    undo: () => { stopNight(); undo(); },
+    forget: () => { past = []; }, // بدأ الليل؟ ما نبي أحد يرجع ويشوف اختيارات غيره
+  });
+  autoNight.draw();
+}
+function stopNight() {
+  autoNight?.stop();
+}
+
 const isCalmNight = () => game.round === 1 && game.calm === 'yes';
 
 // هل الناس شافوا كرت هذا الميت؟
@@ -248,9 +287,6 @@ function nightRoles() {
 
 // اختيار بالليل: تضغطه مرة ثانية ينشال. وما يصير شي فعلي لين يطلع الصباح.
 function markNight(action, i) {
-  if (action === 'saved' && game.night.saved !== i && game.lastSaved === i) {
-    return say('ما يصير', `الدكتور أسعف ${game.players[i].name} الليلة اللي فاتت، لازم يختار غيره.`);
-  }
   choose(action, i);
   closeBox();
 }
@@ -293,6 +329,8 @@ function morning() {
   game.lastSaved = saved;
   game.night = newNight();
   game.phase = 'day';
+  game.screen = 'board';
+  if (noJudge()) past = [];
   draw();
 
   const dead = game.players.filter((p, i) => before[i] && !isAlive(p));
@@ -306,14 +344,18 @@ function morning() {
   openBox(...parts, makeButton('كمّل', () => { closeBox(); checkWinner(); }));
 }
 
-function nextNight() {
-  remember();
+// news = سطر يطلع أول الليل: مين طلع بالتصويت
+function nextNight(news = '') {
+  game.news = news;
+  game.voting = null;
   game.round++;
   game.phase = 'night';
+  game.lastSilenced = game.silenced;
   game.silenced = null; // التسكيت جولة وحدة
+  game.turns = newTurns();
+  game.guide = null;
   stopTalk();
-  draw();
-  scrollTo(0, 0);
+  startNight();
 }
 
 // ---------- 4) النهار والتصويت ----------
@@ -332,54 +374,69 @@ function makeNumbers(from, to, onPick, current = null) {
 const staysAfter = (convinced, votes) => convinced * 2 >= votes;
 
 // التبرير: دقيقة، ثم الحكم يحط كم واحد اقتنع، والجوال يقول يبقى ولا يطلع
-function defend(i, votes) {
+// back = وش يسوي زر الرجوع
+function defend(i, votes, back = closeBox) {
   const name = game.players[i].name;
   talk?.pause();
   const timer = makeTimer(DEFENSE_SECONDS);
-  const answer = make('div'); // هنا المربعات والقرار، ونعيد رسمها لحالها بدون ما نلمس التايمر
-
-  function pick(convinced) {
-    const parts = [makeNumbers(0, votes, pick, convinced)];
-    if (convinced !== null) {
-      timer.pause();
-      const stays = staysAfter(convinced, votes);
-      parts.push(
-        make('p', `اقتنع ${convinced} من ${votes}`),
-        stays
-          ? makeButton(`${name} يبقى 🥺`, closeBox)
-          : makeButton('برا بالتصويت', () => voteOut(i, 'voted'), 'none'),
-      );
-    }
-    answer.replaceChildren(...parts);
-  }
+  // تحط العدد، والجوال يقرر على طول. غلطت؟ زر التراجع
+  const decide = (convinced) => {
+    timer.pause();
+    $('box').close();
+    if (staysAfter(convinced, votes)) stay(`${name} يبقى 👍🏻`);
+    else voteOut(i, 'voted');
+  };
 
   openBox(
     make('h2', `${name}، برر!`),
-    make('p', `صوّت عليه ${votes}، ولا أحد يقاطعه`),
     timer.element,
-    make('p', 'كم واحد اقتنع؟ (يبقى لو نصهم)'),
-    answer,
-    makeButton('رجوع', () => { timer.pause(); closeBox(); }, 'quiet plain'),
+    make('p', 'كم واحد اقتنع؟'),
+    makeNumbers(0, votes, decide),
+    makeButton('رجوع', () => { timer.pause(); $('box').close(); back(); }, 'quiet plain'),
   );
-  pick(null);
   timer.start();
 }
 
+// اقتنعوا فيه، أو ما طلع أحد: الليل يبدأ على طول
+function stay(news) {
+  remember();
+  nextNight(news);
+}
+
+// بدون حكم: يبدأ لحاله إذا خلص وقت المناقشة
+function startVote() {
+  stopTalk();
+  game.voting = { votes: [], among: null };
+  go('vote');
+}
+let drawVote = null;
+
 function voteOut(i, how) {
   remember();
+  game.voting = null;
+  game.screen = 'board';
   takeOut(i, how);
   const player = game.players[i];
   if (player.role === 'joker') return finish('joker');
-  draw();
+  if ($('box').open) $('box').close();
 
-  const parts = [make('h2', `طلع ${player.name}`)];
-  if (game.reveal === 'voted' || game.reveal === 'all') parts.push(makeCard(player.role, ROLES[player.role].name));
-  openBox(...parts, makeButton('كمّل', () => { closeBox(); checkWinner(); }));
+  // ما فاز أحد؟ الليل يبدأ على طول
+  const news = `طلع ${player.name}`;
+  const next = () => { if (!checkWinner()) nextNight(news); };
+  if (game.reveal !== 'voted' && game.reveal !== 'all') return next();
+
+  // لازم الكل يشوف كرته أول
+  draw();
+  const parts = [make('h2', news), makeCard(player.role, ROLES[player.role].name)];
+  parts.push(makeButton('كمّل', () => { closeBox(); next(); }));
+  if (noJudge()) parts.push(makeButton('تراجع', () => { $('box').close(); undo(); }, 'quiet plain'));
+  openBox(...parts);
 }
 
 function checkWinner() {
   const winner = findWinner();
   if (winner) finish(winner);
+  return winner;
 }
 function finish(winner) {
   game.winner = winner;
@@ -405,14 +462,19 @@ function say(title, text) {
 // خيارات اللاعب لما الحكم يضغط اسمه
 function openPlayer(i) {
   const p = game.players[i];
-  if (!isAlive(p)) return say(p.name, `${OUT[p.out]}. لو بالغلط، استخدم زر التراجع تحت.`);
+  if (!isAlive(p)) return say(p.name, `${outText(p)}. لو بالغلط، استخدم زر التراجع تحت.`);
 
   const parts = [make('h2', p.name)];
-  const option = (text, isOn, onClick) => parts.push(makeButton(isOn ? `إلغاء: ${text}` : text, onClick, isOn ? 'on' : ''));
+  // blocked: الدكتور والحكيم ما يختارون نفس الشخص ليلتين ورا بعض، فالزر مقفل
+  const option = (text, isOn, onClick, blocked = false) => {
+    const b = makeButton(isOn ? `إلغاء: ${text}` : text, onClick, isOn ? 'on' : '');
+    b.disabled = blocked && !isOn;
+    parts.push(b);
+  };
 
   if (game.phase === 'night') {
     if (!isCalmNight()) option('مقتول', game.night.killed === i, () => markNight('killed', i));
-    if (hasAlive('doctor')) option('أسعفه الدكتور', game.night.saved === i, () => markNight('saved', i));
+    if (hasAlive('doctor')) option('أسعفه الدكتور', game.night.saved === i, () => markNight('saved', i), game.lastSaved === i);
     if (hasAlive('sniper') && !game.shotUsed && !isCalmNight() && p.role !== 'sniper') {
       option('قنصه القناص', game.night.sniped === i, () => markNight('sniped', i));
     }
@@ -424,7 +486,7 @@ function openPlayer(i) {
       makeButton('برا بالإجماع (بدون تبرير)', () => voteOut(i, 'unanimous'), 'none'),
     );
   }
-  if (hasAlive('sage')) option('مسكّت', game.silenced === i, () => toggleSilence(i));
+  if (hasAlive('sage') && !noJudge()) option('مسكّت', game.silenced === i, () => toggleSilence(i), game.lastSilenced === i);
   parts.push(makeButton('رجوع', closeBox, 'quiet plain'));
   openBox(...parts);
 }
@@ -433,7 +495,7 @@ function askEnd() {
   openBox(
     make('h2', 'تنهي اللعبة الحين؟'),
     make('p', 'الأسماء والشخصيات تبقى محفوظة'),
-    makeButton('إنهاء اللعبة', () => { $('box').close(); stopTalk(); go('roles'); }, 'none'),
+    makeButton('إنهاء اللعبة', () => { $('box').close(); stopTalk(); stopNight(); go('roles'); }, 'none'),
     makeButton('كمّل اللعب', closeBox),
   );
 }
@@ -455,7 +517,7 @@ function beep() {
 }
 
 // يصنع تايمر كامل: الشاشة وزر التشغيل/الإيقاف وزر الإعادة
-function makeTimer(seconds) {
+function makeTimer(seconds, onEnd) {
   let left = seconds, endsAt = 0, ticking = null;
   const element = make('div', '', 'timer');
   const label = make('div', '', 'big');
@@ -479,6 +541,7 @@ function makeTimer(seconds) {
       left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       if (left === 0) { pause(); beep(); }
       show();
+      if (left === 0) onEnd?.();
     }, 200);
     show();
   }
@@ -505,12 +568,17 @@ function setMinutes(n) {
 function draw() {
   save();
   document.body.dataset.screen = game.screen;
-  document.body.dataset.phase = game.screen === 'board' ? game.phase : '';
-  for (const id of ['names', 'roles', 'deal', 'board', 'result']) $(id).hidden = id !== game.screen;
+  document.body.dataset.phase = ['board', 'night'].includes(game.screen) ? game.phase : '';
+  for (const id of ['names', 'roles', 'deal', 'night', 'board', 'vote', 'result']) $(id).hidden = id !== game.screen;
   if (game.screen === 'names') drawNames();
   if (game.screen === 'roles') drawRoles();
   if (game.screen === 'deal') drawDeal();
+  if (game.screen === 'night') drawNight();
   if (game.screen === 'board') drawBoard();
+  if (game.screen === 'vote') {
+    drawVote ??= window.voting({ game: () => game, make, makeButton, isAlive, save, draw, defend, stay });
+    drawVote();
+  }
   if (game.screen === 'result') drawResult();
 }
 
@@ -580,6 +648,10 @@ function drawRoles() {
     return b;
   }));
 
+  $('slogan').hidden = JUDGE_OPTION;
+  $('judge-panel').hidden = !JUDGE_OPTION;
+  makeOptions('judge', JUDGE, game.judge, (key) => { game.judge = key; });
+  $('judge-about').textContent = game.judge === 'no' ? 'كلكم تلعبون، والجوال يدور عليكم بالليل' : 'واحد يمسك الجوال ويدير اللعبة، وما يلعب معكم';
   makeOptions('win-mode', WIN_MODES, game.winMode, (key) => { game.winMode = Number(key); });
   makeOptions('reveal', REVEAL, game.reveal, (key) => { game.reveal = key; });
   makeOptions('calm', CALM, game.calm, (key) => { game.calm = key; });
@@ -603,17 +675,26 @@ function drawDeal() {
   }
   if (dealStep === 'card') {
     const player = game.players[holder];
+    const friends = game.players.filter((p) => p !== player && p.role === 'mafia').map((p) => p.name);
+    const about = player.role === 'mafia' && friends.length ? `${friends.length > 1 ? 'أخوياك' : 'خويك'}: ${friends.join(' و')}` : undefined;
     return $('deal').replaceChildren(
       make('h2', `${player.name}، أنت`),
-      makeCard(player.role),
+      makeCard(player.role, undefined, about),
       makeButton('حفظته، أخفيه', () => setDeal('pick')),
+    );
+  }
+  if (seen >= total && noJudge()) {
+    return $('deal').replaceChildren(
+      make('p', 'كلكم عرفتوا أدواركم'),
+      make('div', 'جاهزين لليل؟', 'big who'),
+      makeButton('وقت النوم 🌙', startNight),
     );
   }
   if (seen >= total) { // خلصوا كلهم
     return $('deal').replaceChildren(
       make('p', 'كلهم عرفوا أدوارهم'),
       make('div', 'عط الجوال للحكم', 'big who'),
-      makeButton('أنا الحكم', () => go('board')),
+      makeButton('أنا الحكم', startNight),
     );
   }
   // الأسماء اللي ما شافت كروتها
@@ -631,13 +712,14 @@ function drawDeal() {
 
 function drawBoard() {
   const isNight = game.phase === 'night';
+  const guided = !!window.nightGuide; // ملف تمشية الليل مضاف في index.html؟
   const count = game.players.filter(isAlive).length;
   $('phase').textContent = isNight ? `الليلة ${game.round}` : `النهار ${game.round}`;
   $('alive').textContent = `الباقين ${count} من ${game.players.length}`;
-  $('hint').textContent = isNight ? isCalmNight() ? 'ليلة هادية: بدون قتل' : 'اضغط الاسم وسجّل اللي صار، وبعدها وقت الصباح' : 'صوّتوا على أحد؟ اضغط اسمه';
+  $('hint').textContent = isNight ? guided ? 'كمّل الليل، ولو غلطت اضغط الاسم وعدّل' : isCalmNight() ? 'ليلة هادية: بدون قتل' : 'اضغط الاسم وسجّل اللي صار، وبعدها وقت الصباح' : noJudge() ? '' : 'صوّتوا على أحد؟ اضغط اسمه';
 
   // كلام الحكم بالليل، للشخصيات المفعّلة بس
-  $('night-help').hidden = !isNight;
+  $('night-help').hidden = !isNight || guided;
   $('night-list').replaceChildren(
     make('li', 'الكل يغمض عيونه'),
     ...nightRoles().map(({ role, note }) => make('li', note ? `${ROLES[role].name}: ${note}` : ROLES[role].night)),
@@ -647,7 +729,7 @@ function drawBoard() {
   // تايمر المناقشة
   $('talk').hidden = isNight;
   if (!isNight) {
-    talk ??= makeTimer(game.minutes * 60);
+    talk ??= makeTimer(game.minutes * 60, noJudge() ? startVote : null);
     const minutes = make('div', '', 'minutes');
     for (let n = 1; n <= 5; n++) {
       const b = makeButton(n, () => setMinutes(n));
@@ -662,14 +744,16 @@ function drawBoard() {
 
   const allShown = shown.size === game.players.length;
   $('board-actions').replaceChildren();
-  // تمشية الليل موجودة بس إذا ملفها night-guide.js مضاف في index.html
-  if (isNight && window.nightGuide) $('board-actions').append(makeButton('مشّني خطوة خطوة 🌙', startGuide, 'o'));
+  // بدون حكم ما أحد يكشف الأدوار، لأن اللوحة قدام الكل
+  if (!noJudge()) $('board-actions').append(makeButton(allShown ? 'أخفِ كل الأدوار' : 'اكشف كل الأدوار للحكم', () => {
+    shown = new Set(allShown ? [] : game.players.keys());
+    draw();
+  }, 'quiet'));
+  if (noJudge()) $('board-actions').append(makeButton('وقت التصويت', startVote));
   $('board-actions').append(
-    makeButton(allShown ? 'أخفِ كل الأدوار' : 'اكشف كل الأدوار للحكم', () => {
-      shown = new Set(allShown ? [] : game.players.keys());
-      draw();
-    }, 'quiet'),
-    isNight ? makeButton('وقت الصباح', morning) : makeButton('الليلة الجاية', nextNight),
+    !isNight ? makeButton(noJudge() ? 'وقت النوم 🌙' : 'الليلة الجاية', () => { remember(); nextNight(); }, noJudge() ? 'quiet' : '')
+      : guided ? makeButton('كمّل الليل 🌙', startGuide)
+      : makeButton('وقت الصباح', morning),
   );
   if (past.length) $('board-actions').append(makeButton('تراجع', undo, 'quiet'));
 }
@@ -678,30 +762,41 @@ function drawBoard() {
 function startGuide() {
   window.nightGuide({
     game: () => game, make, makeButton, makeImage, openBox, closeBox, isAlive,
-    nightRoles, chosen, choose, morning,
+    nightRoles, chosen, choose, morning, save, remember,
   });
 }
+
+// اللي طلع بالتصويت شخطة سوداء، واللي مات بالليل خط دم
+const markOf = (p) => (['voted', 'unanimous'].includes(p.out) ? 'by-vote' : 'by-blood');
+// بدون حكم اللوحة قدام الكل، فما نقول مين قتله، عشان ما ينفضح القناص. الحقيقة تطلع بشاشة الفوز
+const outText = (p) => (noJudge() && markOf(p) === 'by-blood' ? 'تم اغتياله' : OUT[p.out]);
 
 // مربع اللاعب: اسمه، ووضعه، ودوره المخفي
 function makeTile(p, i) {
   const notes = [];
-  if (p.out) notes.push(OUT[p.out]);
+  if (p.out) notes.push(outText(p));
   else {
     if (game.night.killed === i) notes.push('مقتول');
     if (game.night.saved === i) notes.push('أسعفه الدكتور');
     if (game.night.sniped === i) notes.push('قنصه القناص');
     if (game.silenced === i) notes.push('مسكّت 🤐');
   }
-  const tile = make('div', '', 'tile' + (p.out ? ' out' : '') + (game.silenced === i && !p.out ? ' quiet-now' : ''));
+  const tile = make('div', '', 'tile' + (p.out ? ' out ' + markOf(p) : '') + (game.silenced === i && !p.out ? ' quiet-now' : ''));
   const name = makeButton(p.name, () => openPlayer(i), 'name');
   if (notes.length) name.append(make('small', notes.join('، ')));
+
+  tile.append(name);
+  if (noJudge()) { // التصويت له شاشة لحاله، فالاسم هنا للعرض بس
+    name.disabled = true;
+    return tile;
+  }
 
   const isShown = shown.has(i);
   const secret = makeButton(isShown ? ROLES[p.role].name : 'اكشف الدور', () => {
     if (isShown) shown.delete(i); else shown.add(i);
     draw();
   }, 'secret' + (isShown && p.role === 'mafia' ? ' is-mafia' : ''));
-  tile.append(name, secret);
+  tile.append(secret);
   return tile;
 }
 
@@ -724,7 +819,7 @@ function drawResult() {
     return people.length ? box : '';
   };
   const withPicture = (p) => {
-    const el = make('div', '', 'person' + (isJokerWin(p) ? ' champion' : p.out ? ' dead' : '')); // dead = شخطة الدم
+    const el = make('div', '', 'person' + (isJokerWin(p) ? ' champion' : p.out ? ' dead ' + markOf(p) : ''));
     const text = make('div', p.name);
     if (p.role !== 'mafia') text.append(make('small', ROLES[p.role].name));
     text.append(status(p));
@@ -732,7 +827,7 @@ function drawResult() {
     return el;
   };
   const nameOnly = (p) => {
-    const el = make('div', p.name, p.out ? 'dead' : '');
+    const el = make('div', p.name, p.out ? 'dead ' + markOf(p) : '');
     el.append(status(p));
     return el;
   };
@@ -773,6 +868,7 @@ $('end-game').onclick = askEnd;
 $('start').onclick = start;
 $('box').oncancel = (e) => e.preventDefault(); // زر Esc ما يقفل النافذة
 draw();
+if (game.screen === 'board' && game.phase === 'night' && window.nightGuide) startGuide(); // تحدّثت الصفحة بالليل؟ نكمل
 
 // نخلي شاشة الجوال ما تطفي وقت اللعب (إذا الجوال يدعمها)
 async function keepAwake() {

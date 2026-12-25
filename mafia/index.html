@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مافيا | مين جاوب؟</title>
-<meta name="description" content="لعبة المافيا للجمعات بجوال واحد مع حكم">
+<meta name="description" content="لعبة المافيا للجمعات بجوال واحد وبدون حكم، والكل يلعب">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- الشعار اللي يطلع في تبويب المتصفح -->
 <link rel="icon" type="image/png" href="../images/icon.png">
@@ -18,12 +18,12 @@
 <button id="to-home">الرئيسية ⌂</button>
 <!-- فوق يسار، وقت توزيع الأدوار ووقت اللعب -->
 <button id="end-game">إنهاء اللعبة</button>
-<!-- خمس شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+<!-- سبع شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
 
 <!-- 1) أسماء اللاعبين -->
 <section id="names" hidden>
   <h1>مافيا</h1>
-  <p>اكتب أسماء اللاعبين بدون الحكم، 5 على الأقل</p>
+  <p>اكتب أسماء اللاعبين، 5 على الأقل</p>
   <div id="name-list"></div>
   <button id="add-name" class="quiet">+ أضف لاعب</button>
   <p id="name-error" role="alert"></p>
@@ -34,6 +34,13 @@
 <section id="roles" hidden>
   <h2>الشخصيات</h2>
   <p id="count" aria-live="polite"></p>
+  <p id="slogan">اللعبة تدير العموم، والكل يلعب 🎭</p>
+  <!-- مخفي: يرجع لو صار JUDGE_OPTION = true في game.js -->
+  <div id="judge-panel" class="panel small" hidden>
+    <h2>مين يدير اللعبة؟</h2>
+    <div id="judge" class="options"></div>
+    <p id="judge-about"></p>
+  </div>
   <div id="mafia-count" class="panel"></div>
   <div class="panel">
     <h2>متى يفوز المافيا؟</h2>
@@ -56,7 +63,10 @@
 <!-- 3) تمرير الجوال: كل لاعب يشوف دوره -->
 <section id="deal" hidden></section>
 
-<!-- 4) لوحة الحكم -->
+<!-- 4) الليل بدون حكم: الجوال يدور على الكل -->
+<section id="night" hidden></section>
+
+<!-- 5) لوحة الحكم، والنهار -->
 <section id="board" hidden>
   <h1 id="phase"></h1>
   <p id="alive"></p>
@@ -67,7 +77,10 @@
   <div id="board-actions"></div>
 </section>
 
-<!-- 5) النتيجة -->
+<!-- 6) التصويت بدون حكم -->
+<section id="vote" hidden></section>
+
+<!-- 7) النتيجة -->
 <section id="result" hidden></section>
 
 <!-- نافذة خيارات اللاعب والتبرير والإعلانات -->
@@ -77,6 +90,8 @@
 <!-- الترتيب مهم: الشخصيات أول، ثم اللعبة اللي تستخدمها -->
 <script src="roles.js"></script>
 <script src="night-guide.js"></script><!-- تمشية الليل: احذف هالسطر لو ما تبيها -->
+<script src="auto-night.js"></script><!-- الليل بدون حكم -->
+<script src="vote.js"></script><!-- التصويت بدون حكم -->
 <script src="game.js"></script>
 <script src="../suggest.js"></script>
 </body>

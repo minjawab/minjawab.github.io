@@ -2,7 +2,8 @@
 
 /* الخلفية تتغيّر: أسود وقت توزيع الأدوار، غامق بالليل، وأخضر بالنهار */
 body{transition:background .5s}
-body[data-screen=deal]{background:#0f0d0b}
+body[data-screen=deal],body[data-screen=night][data-phase]{background:#0f0d0b}
+body[data-screen=vote]{background:#5c2a1a}
 body[data-phase=night]{background:#1a2418}
 
 /* مقاس الصور محجوز من البداية، عشان الصفحة ما تنط */
@@ -59,9 +60,40 @@ button:disabled{opacity:.4;cursor:default}
 .back img{width:52%}
 .back .big{font-size:40px}
 
+#slogan{margin:14px 0 0;text-align:center;font-size:21px;color:#ffd257}
+#judge-about{margin:8px 0 0;font-size:15px;font-weight:500}
+
+/* ===== الليل بدون حكم ===== */
+#night{padding-top:8px;text-align:center}
+#night .moon{font-size:90px;line-height:1.2}
+#night h1{font-size:clamp(40px,13vw,64px);overflow-wrap:anywhere}
+#night .clock{font-size:64px;line-height:1.1}
+#night .clock.low{color:#ffd257}
+#night img{display:block;width:130px;aspect-ratio:300/380;margin:4px auto 0;border-radius:16px}
+#night .face{width:min(70vw,250px)} /* جواب الشايب */
+#night p{margin:6px 0}
+#night .next{margin-top:18px}
+#night .skip{background:var(--brown);color:#fff}
+#night .news{font-size:clamp(40px,12vw,56px);color:#ffd257;margin:8px 0 4px}
+#night .about{font-size:16px;font-weight:500;opacity:.85}
+#night .note{padding:8px 12px;border-radius:12px;background:#2a2420;font-size:16px}
+#night .picks{margin-top:12px}
+#night .picks button{position:relative;margin:0;min-height:52px;padding:6px;font-size:18px;background:none;color:var(--cream);border:3px solid var(--brown)}
+#night .picks button[aria-pressed=true]{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+#night .marked::before{content:"";position:absolute;inset-inline-start:8px;top:8px;width:14px;height:14px;border-radius:50%;background:#e8372a}
+
+/* ===== التصويت بدون حكم ===== */
+#vote{padding-top:12px;text-align:center}
+#vote h1{font-size:clamp(44px,14vw,72px)}
+#vote .ask{font-size:24px}
+#vote .waiting button,#vote .nobody{position:relative}
+#vote .nobody{margin:0;min-height:60px;font-size:21px;background:#0f0d0b;color:var(--cream)}
+#vote .votes{position:absolute;inset-inline-end:8px;top:8px;min-width:28px;height:28px;line-height:28px;border-radius:14px;background:#a32617;color:#fff;font-size:17px}
+.tile .name:disabled{opacity:1}
+
 /* ===== لوحة الحكم ===== */
 main{position:relative}
-body:not([data-screen=deal]):not([data-screen=board]) #end-game{display:none}
+body:not([data-screen=deal]):not([data-screen=board]):not([data-screen=night]):not([data-screen=vote]) #end-game{display:none}
 #end-game{position:absolute;left:16px;top:20px;width:auto;min-height:44px;margin:0;padding:6px 12px;border-radius:14px;font-size:14px;background:#0f0d0b66;color:var(--cream)}
 #alive{font-size:20px}
 details{background:#0f0d0b66;border-radius:16px;padding:12px 16px}
@@ -84,9 +116,11 @@ li{margin:6px 0}
 .tile .name small{display:block;margin-top:4px;font-size:14px;color:#8a2b1c}
 .tile .secret{min-height:44px;padding:6px;font-size:15px;font-weight:500;background:#0f0d0b;color:var(--cream)}
 .tile .secret.is-mafia{background:#7d1d16}
-.tile.out{background:#0f0d0b55;color:var(--cream)}
-.tile.out .name{text-decoration:line-through;text-decoration-thickness:3px;opacity:.75}
-.tile.out .name small{color:#ffb7a5;text-decoration:none;display:inline-block;width:100%}
+.tile.out{position:relative;isolation:isolate;overflow:visible;background:#6e6350;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000,0 0 10px #000}
+.tile.out .name small{color:#fff;font-weight:700}
+.tile.out .secret{border-radius:0 0 20px 20px}
+.tile.out::after{content:"";position:absolute;z-index:-1;inset:-8px -6px;background:url(images/blood.svg) center/100% 100% no-repeat;pointer-events:none}
+.tile.by-vote::after,.dead.by-vote::after{background-image:url(images/slash.svg)}
 .tile.quiet-now{box-shadow:inset 0 0 0 5px #3b78d8}
 
 #board-actions .o{background:#735626;color:#fff}

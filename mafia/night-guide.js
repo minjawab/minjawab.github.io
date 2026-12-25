@@ -15,22 +15,25 @@ window.nightGuide = (tools) => {
   };
 
   const steps = tools.nightRoles(); // الأدوار اللي ينادونها الليلة، بالترتيب
-  let at = -1;                      // -1 = البداية: الكل يغمض
-  let asked = null;                 // مين سأل عنه الشايب
+  // محفوظ مع اللعبة، عشان لو رجع الحكم للوحة أو تحدّثت الصفحة يكمل من مكانه
+  // at = الخطوة (-1 البداية: الكل يغمض)، وasked = مين سأل عنه الشايب
+  const guide = () => (game().guide ??= { at: -1, asked: null });
 
   function move(by) {
-    at += by;
-    asked = null;
+    guide().at += by;
+    tools.save();
     show();
   }
 
   function show() {
+    const { at, asked } = guide();
     if (at < 0) {
       return openBox(
+        ...(game().news ? [make('p', game().news, 'note')] : []), // وش صار بالتصويت
         make('p', 'قل بصوت عالي:'),
         make('h2', 'الكل يغمض عيونه', 'loud'),
         makeButton('التالي', () => move(1)),
-        makeButton('رجوع للوحة', closeBox, 'quiet plain'),
+        makeButton('لوحة الحكم', closeBox, 'quiet plain'),
       );
     }
     const last = steps[at - 1];
@@ -48,18 +51,18 @@ window.nightGuide = (tools) => {
     const { role, note } = steps[at];
     const line = LINES[role];
     const holders = game().players.filter((p) => p.role === role).map((p) => p.name).join(' و');
-    parts.push(makeImage(role), make('h2', line.open, 'loud'), make('p', holders, 'holder'));
+    // سأل الشايب؟ تطلع صورة الجواب بدال صورته: مافيا أو مواطن
+    const answer = role === 'elder' && asked !== null ? (game().players[asked].role === 'mafia' ? 'mafia' : 'citizen') : null;
+    parts.push(makeImage(answer ?? role), make('h2', answer ? `${game().players[asked].name}: ${ROLES[answer].name}` : line.open, 'loud'), make('p', holders, 'holder'));
 
     if (note) parts.push(make('p', note, 'note')); // ميت أو ما له اختيار الليلة
     else parts.push(make('p', line.ask), makePicks(role, line.action));
 
-    if (role === 'elder' && asked !== null) {
-      const isMafia = game().players[asked].role === 'mafia';
-      parts.push(make('p', isMafia ? 'الجواب: إيه، مافيا 👍' : 'الجواب: لا، مو مافيا 👎', 'note'));
-    }
+    if (answer) parts.push(make('p', answer === 'mafia' ? 'أشّر له: إيه، مافيا 👍🏻' : 'أشّر له: لا، مو مافيا 👎🏻', 'note'));
     parts.push(
       makeButton('التالي', () => move(1)),
       makeButton('السابق', () => move(-1), 'quiet plain'),
+      makeButton('لوحة الحكم', closeBox, 'quiet plain'),
     );
     openBox(...parts);
   }
@@ -67,16 +70,23 @@ window.nightGuide = (tools) => {
   // أسماء الباقين. تضغط الاسم يتسجل، وتضغطه مرة ثانية ينشال
   function makePicks(role, action) {
     const grid = make('div', '', 'picks');
+    const { asked } = guide();
     game().players.forEach((p, i) => {
       if (!isAlive(p) || (role === 'sniper' && p.role === 'sniper')) return;
       const chosen = action ? tools.chosen(action) === i : asked === i;
-      const blocked = action === 'saved' && !chosen && game().lastSaved === i;
-      const b = makeButton(blocked ? `${p.name} (أسعفه أمس)` : p.name, () => {
+      // الدكتور والحكيم ما يختارون نفس الشخص ليلتين ورا بعض
+      const before = { saved: 'lastSaved', silenced: 'lastSilenced' }[action];
+      const blocked = !!before && !chosen && game()[before] === i;
+      const b = makeButton(p.name, () => {
         if (action) tools.choose(action, i);
-        else asked = asked === i ? null : i;
+        else if (asked === null) { // سؤال واحد كل ليلة: أول ضغطة تقفل الباقين
+          tools.remember();     // غلط الحكم؟ زر التراجع في اللوحة يرجّعه
+          guide().asked = i;
+          tools.save();
+        }
         show();
       });
-      b.disabled = blocked;
+      b.disabled = blocked || (!action && asked !== null && asked !== i);
       b.setAttribute('aria-pressed', chosen);
       grid.append(b);
     });
