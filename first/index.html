@@ -15,13 +15,15 @@
 <body>
 <main>
 <button id="to-home">الرئيسية ⌂</button>
-<!-- ثلاث شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
+<!-- أربع شاشات، وgame.js يظهر وحدة ويخفي الباقي -->
 
 <!-- 1) الأسماء -->
 <section id="names" hidden>
   <h1>مين أول؟</h1>
   <p>حطوا الجوال بينكم على الطاولة. اللي يضغط أول يجاوب، والخسران يطلع!</p>
   <div id="setup">
+    <h2>الفوز من كم جولة؟</h2>
+    <div id="rounds"></div>
     <div id="name-teams"></div>
     <p id="error" role="alert"></p>
     <button id="start">ابدأ ⚡</button>
@@ -36,7 +38,10 @@
 <!-- 2) المواجهة: تملي الشاشة كلها، وفيها يختارون مين دوره -->
 <section id="duel" hidden></section>
 
-<!-- 3) النتيجة -->
+<!-- 3) بين الجولات -->
+<section id="round" hidden></section>
+
+<!-- 4) النتيجة -->
 <section id="result" hidden></section>
 </main>
 <script src="../suggest.js"></script>

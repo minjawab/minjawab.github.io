@@ -12,10 +12,10 @@ const MODES = {
 const SECONDS = 60;              // وقت السؤال
 const SKIP = ['أعلام', 'خريطة']; // فئات تحتاج صورة
 
-// SECTIONS في questions.js: [القسم، [[الفئة، الوصف، الرسمة], ...]]. نبي الفئة ورسمتها بس
+// SECTIONS في questions.js: [القسم، [[الفئة، الوصف، الرسمة], ...]]. نبي أسماء الفئات بس
 const ALL_CATS = SECTIONS.flatMap(([, list]) => list)
   .filter(([name]) => !SKIP.includes(name))
-  .map(([name, , icon]) => ({ name, icon }));
+  .map(([name]) => ({ name }));
 
 // ---------- حالة اللعبة ----------
 const newPlayer = (name = '') => ({ name, points: 0, answers: 0 });
@@ -233,13 +233,6 @@ function draw() {
   const screens = { cats: drawCats, names: drawNames, board: drawBoard, question: drawQuestion, result: drawResult };
   for (const id in screens) $(id).hidden = id !== game.screen;
   screens[game.screen]();
-}
-
-// أيقونة الفئة مرسومة SVG في questions.js
-function makeIcon(name) {
-  const box = make('span', '', 'icon');
-  box.innerHTML = ALL_CATS.find((c) => c.name === name).icon;
-  return box;
 }
 
 function drawCats() {

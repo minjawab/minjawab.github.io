@@ -19,3 +19,9 @@ input{font:inherit;width:100%;min-height:50px;padding:8px 14px;border:0;border-r
 .player[aria-pressed=true]{background:var(--light);color:var(--on)}
 .player[aria-pressed=true] small{color:var(--on)}
 .champion{margin:12px 0;padding:14px;border-radius:22px;background:var(--light);color:var(--on);text-align:center;font:400 40px/1.1 Lalezar,Tajawal,sans-serif}
+
+/* رسمة الفئة */
+.icon{display:block;width:58px;flex:none}
+.icon svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.icon .f,.icon text{fill:currentColor;stroke:none}
+.icon text{font-family:Lalezar,Tajawal,sans-serif}

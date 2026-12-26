@@ -105,6 +105,7 @@ window.autoNight = (tools) => {
         blocked: lastSilenced, done: (n) => { game().silenced = n; },
       };
     }
+    if (role === 'avenger') return { text: 'نام وارتاح. ولو طلعوك بالتصويت، تاخذ واحد معك 💥', notes: [] };
     if (role === 'joker') return { text: 'خلهم يشكون إنك مافيا 🃏', notes: [] };
     return { text: 'نام وارتاح، دورك بالنهار 😴', notes: [] };
   }

@@ -58,8 +58,11 @@ window.firstDuel = (() => {
       // pointerdown = لحظة لمس الشاشة. أسرع من click اللي ينتظر لين ترفع إصبعك
       buzz.onpointerdown = () => press(i);
       buzz.onclick = () => press(i); // لقارئ الشاشة وزر Enter
+      // الفئة ورسمتها لكل لاعب من جهته
+      const cat = make('div', '', 'cat');
+      cat.append(makeIcon(question.category), make('b', question.category));
       const top = make('div', '', 'talk');
-      top.append(note, text);
+      top.append(cat, note, text);
       const who = make('div', name, 'who');
       el.append(top, who, buzz);
       return { el, words, note, who, buzz };
@@ -74,7 +77,7 @@ window.firstDuel = (() => {
     function ask() {
       phase = 'asking';
       both((half) => { half.buzz.disabled = false; half.note.textContent = ''; });
-      setBar(exit(), make('b', question.category));
+      setBar(exit());
       let shown = 0;
       const next = () => {
         both((half) => half.words[shown].classList.add('on'));
@@ -144,7 +147,7 @@ window.firstDuel = (() => {
     addEventListener('keydown', onKey);
 
     if (first !== null) return reveal();
-    setBar(exit(), make('b', question.category));
+    setBar(exit());
     timers.push(countDown(COUNTDOWN, (left) => both((half) => { half.note.textContent = `استعد.. ${left}`; }), ask));
   }
 

@@ -5,7 +5,7 @@ const POINTS = {
   // المافيا
   kill: 3,              // ذبحوا أحد
   citizenOut: 3,        // طلع مواطن بالتصويت
-  bonus: { elder: 2, doctor: 2, sage: 1, joker: 1, sniper: 1 }, // زيادة إذا اللي راح شخصية
+  bonus: { elder: 2, doctor: 2, sage: 1, joker: 1, sniper: 1, avenger: 1 }, // زيادة إذا اللي راح شخصية
   mafiaLost: -3,        // مات واحد منهم، على كل المافيا
   // اللي مو مافيا
   voteMafia: 5,         // صوّت على مافيا وما طلع
@@ -20,6 +20,8 @@ const POINTS = {
   sniperHit: 15,
   sniperHitSaved: 5,    // أصاب مافيا، بس الدكتور أسعفه
   sniperMiss: -5,
+  avengerHit: 10,       // المنتقم أخذ معه مافيا
+  avengerMiss: -3,      // أخذ معه مواطن
   sageMafia: 2,         // سكّت مافيا
   silencerHit: 2,       // مافيا التسكيت سكّت شايب أو دكتور
   jokerOut: 50,
@@ -29,7 +31,7 @@ const POINTS = {
 };
 
 // ترتيب السطور في التفاصيل: كل شي وتحته البونص حقه. والناقص دايم آخر شي
-const ORDER = ['ذبح', 'بونص ذبح', 'طلع مواطن', 'بونص تصويت', 'سكّت', 'قنص', 'حمى', 'كشف', 'طلع اللي كشفه', 'طلّع مافيا', 'صوّت على مافيا', 'طلّعوه', 'فاز'];
+const ORDER = ['ذبح', 'بونص ذبح', 'طلع مواطن', 'بونص تصويت', 'سكّت', 'قنص', 'حمى', 'كشف', 'طلع اللي كشفه', 'طلّع مافيا', 'أخذ مافيا', 'صوّت على مافيا', 'طلّعوه', 'فاز'];
 function sortLines(lines) {
   const place = (line) => (line.points < 0 ? ORDER.length : ORDER.findIndex((start) => line.text.startsWith(start)));
   return lines.sort((a, b) => place(a) - place(b));
@@ -119,6 +121,15 @@ function scoreGame(players, log, winner) {
         if (roleOf(out) === 'joker') add(out, 'طلّعوه وفاز', POINTS.jokerOut);
       }
       alive.delete(out);
+    },
+    // المنتقم طلع بالتصويت وأخذ واحد معه
+    revenge({ target }) {
+      const avenger = holder('avenger');
+      if (isMafia(target)) {
+        add(avenger, 'أخذ مافيا معه', POINTS.avengerHit);
+        mafiaLost(target, 'أخذه المنتقم');
+      } else if (roleOf(target) !== 'joker') add(avenger, 'أخذ مواطن معه', POINTS.avengerMiss);
+      alive.delete(target);
     },
   };
   for (const event of log) read[event.type](event);

@@ -18,6 +18,14 @@ function makeButton(text, onClick, className = '') {
   return b;
 }
 
+// رسمة الفئة (SVG). مكتوبة في SECTIONS داخل xo/questions.js
+function makeIcon(category) {
+  const box = make('span', '', 'icon');
+  const [, , drawing] = SECTIONS.flatMap(([, list]) => list).find(([name]) => name === category);
+  box.innerHTML = drawing;
+  return box;
+}
+
 // ---------- الحفظ ----------
 function saveGame(key, game) {
   try { localStorage.setItem(key, JSON.stringify(game)); } catch (e) { /* بدون حفظ */ }

@@ -1,17 +1,20 @@
 // عقل لعبة "مين أول": الفرق، ومين دوره، ومين طلع. المواجهة نفسها في duel.js، والأدوات في shared/teams.js
 {
 const SKIP = ['أعلام', 'خريطة']; // فئات تحتاج صورة، فما تنفع هنا
+const ROUNDS = { 1: 'جولة وحدة', 3: 'من 3', 5: 'من 5' }; // أرقام فردية، فما يصير تعادل
 
 // ---------- حالة اللعبة ----------
 const newPlayer = (name = '') => ({ name, out: false, wins: 0 });
 let game = {
-  screen: 'names',      // names ثم duel (المواجهات كلها فيها) ثم result
+  screen: 'names',      // names ثم duel (المواجهات كلها فيها) ثم round (بين الجولات) ثم result
   running: false,       // فيه لعبة شغالة؟
   titles: ['', ''],     // أسماء الفرق. فاضي = الاسم الأساسي
   teams: [[newPlayer(), newPlayer()], [newPlayer(), newPlayer()]],
   picked: [null, null], // رقم اللاعب الحالي من كل فريق. null = الفريق للحين ما اختار
   decks: {},            // أسئلة مخلوطة باقي ما طلعت
-  winner: null,         // رقم الفريق الفايز
+  rounds: 1,            // الفوز من كم جولة
+  score: [0, 0],        // كم جولة أخذ كل فريق
+  winner: null,         // رقم الفريق الفايز بآخر جولة
   ...load(),
 };
 let last = null;        // آخر مواجهة، لزر التراجع: { before, question, first }
@@ -42,10 +45,18 @@ function start() {
 }
 
 function newGame() {
-  game.teams.forEach((team) => team.forEach((p) => { p.out = false; p.wins = 0; }));
-  game.picked = [0, 0]; // أول مواجهة: أول اسم ضد أول اسم
-  game.winner = null;
+  game.teams.flat().forEach((p) => { p.wins = 0; });
+  game.score = [0, 0];
   game.running = true;
+  newRound();
+}
+
+// الجولة تخلص إذا طلع فريق كامل. وكل جولة يبدأ اللاعب اللي بعده: الأول، ثم الثاني...
+const roundNumber = () => game.score[0] + game.score[1] + 1;
+function newRound() {
+  game.teams.flat().forEach((p) => { p.out = false; });
+  game.picked = game.teams.map((team) => (roundNumber() - 1) % team.length);
+  game.winner = null;
   last = null;
   go('duel');
 }
@@ -79,6 +90,9 @@ function finishDuel(winner, question, first) {
   game.picked[loser] = null;
   if (alive(loser)) return go('duel');
   game.winner = winner;
+  game.score[winner]++;
+  // أخذ أكثر من النص؟ فاز، حتى لو باقي جولات: 2 من 3، أو 3 من 5
+  if (game.score[winner] <= game.rounds / 2) return go('round');
   game.running = false;
   go('result');
 }
@@ -102,9 +116,10 @@ function draw(play = nextStep) {
   save();
   window.firstDuel.stop();
   document.body.dataset.screen = game.screen;
-  for (const id of ['names', 'duel', 'result']) $(id).hidden = id !== game.screen;
+  for (const id of ['names', 'duel', 'round', 'result']) $(id).hidden = id !== game.screen;
   if (game.screen === 'names') drawNames();
   if (game.screen === 'duel') play();
+  if (game.screen === 'round') drawRound();
   if (game.screen === 'result') drawResult();
 }
 
@@ -113,7 +128,13 @@ function drawNames() {
   // لعبة شغالة؟ نخفي الأسماء عشان ما تتغيّر بالنص
   $('paused').hidden = !game.running;
   $('setup').hidden = game.running;
-  if (!game.running) drawTeamsForm($('name-teams'), game, save);
+  if (game.running) return;
+  drawTeamsForm($('name-teams'), game, save);
+  $('rounds').replaceChildren(...Object.entries(ROUNDS).map(([key, text]) => {
+    const b = makeButton(text, () => { game.rounds = Number(key); draw(); });
+    b.setAttribute('aria-pressed', Number(key) === game.rounds);
+    return b;
+  }));
 }
 
 // زر لاعب، واللي طلع عليه شخط
@@ -150,8 +171,32 @@ function drawPick(team) {
   });
   const bar = make('div', '', 'bar');
   bar.append(makeButton('خروج', () => go('names'), 'exit'));
+  if (game.rounds > 1) bar.append(make('b', `الجولة ${roundNumber()} من ${game.rounds}`));
   if (last) bar.append(makeButton('تراجع', undo, 'exit'));
   $('duel').replaceChildren(halves[0], bar, halves[1]);
+}
+
+// كم جولة أخذ كل فريق
+function makeScore() {
+  const pair = make('div', '', 'pair');
+  pair.append(...game.score.map((score, t) => {
+    const box = make('div', '', `team team-${t}`);
+    box.append(make('h2', teamTitle(game, t)), make('div', score, 'big'));
+    return box;
+  }));
+  return pair;
+}
+
+// بين الجولات
+function drawRound() {
+  $('round').replaceChildren(
+    make('h1', `خلصت الجولة ${roundNumber() - 1}`),
+    make('div', `${teamTitle(game, game.winner)} أخذها ⚡`, `champion team-${game.winner}`),
+    makeScore(),
+    make('p', `اللي يوصل ${Math.ceil(game.rounds / 2)} أول يفوز`, 'news'),
+    makeButton(`الجولة ${roundNumber()} ⚡`, newRound),
+    ...(last ? [makeButton('تراجع', undo, 'quiet')] : []),
+  );
 }
 
 function drawResult() {
@@ -167,6 +212,7 @@ function drawResult() {
   $('result').replaceChildren(
     make('h1', 'فوووووز!'),
     make('div', teamTitle(game, game.winner), `champion team-${game.winner}`),
+    ...(game.rounds > 1 ? [makeScore()] : []),
     make('p', `أسرع واحد: ${stars}، طلّع ${most} ⚡`, 'news'),
     teams,
     makeButton('لعبة جديدة بنفس الأسماء', newGame),

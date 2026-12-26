@@ -8,6 +8,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-r
 .news{color:var(--cream)}
 /* خانات الفريق البيج لونها مثل خلفيته، فنخليها أبيض بإطار */
 .team-1 .name-row input,.team-1 .name-row button{background:#fff;border:2px solid var(--light)}
+/* الفوز من كم جولة */
+#setup>h2{margin-top:14px;font-size:26px}
+#rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+#rounds button{margin:0;background:var(--deep);color:var(--cream);border:3px solid transparent}
+#rounds button[aria-pressed=true]{background:#ffd257;color:var(--ink);border-color:#fff}
+.pair .big{font-size:64px;line-height:1.1}
 /* اللي طلع: شخط قطري فوق اسمه */
 .player.out::after{content:"";position:absolute;inset:0;border-radius:11px;background:linear-gradient(to top right,transparent calc(50% - 3px),var(--light) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 3px))}
 
@@ -27,21 +33,33 @@ html,body{overscroll-behavior:none}
 .half.active{box-shadow:inset 0 0 0 7px var(--light)}
 .talk{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;width:100%}
 .half .note{text-align:center;color:var(--light);font:400 clamp(26px,5vh,52px)/1.15 Lalezar,Tajawal,sans-serif;min-height:1.2em}
+/* الفئة ورسمتها، عند كل لاعب */
+.half{position:relative}
+.cat{display:flex;align-items:center;justify-content:flex-start;gap:10px;color:var(--light);font:400 clamp(30px,5.6vh,64px)/1.05 Lalezar,Tajawal,sans-serif}
+.cat .icon{width:clamp(66px,10vh,150px);margin-block:-3px}
+.cat b{font-weight:400}
+/* الشاشة العريضة: على اليمين لحالها وكبيرة، والسؤال يبقى بالنص */
+@media (min-width:1080px) and (min-height:560px){
+  .cat{position:absolute;inset-block:0;inset-inline-start:0;width:calc((100vw - 580px)/2);padding:0 12px;flex-direction:column;justify-content:center;gap:0;text-align:center;font-size:clamp(50px,min(6vw,11vh),120px)}
+  .cat .icon{width:min(100%,24vw,34vh)}
+  .talk .question{max-width:min(600px,calc(100vw - 500px));margin-inline:auto}
+}
+#duel:has(.round) .cat{display:none} /* وقت الجواب المكان للدائرة */
 .question{margin:4px 0;font-size:clamp(20px,min(4.5vh,6.6vw),54px);line-height:1.35}
 /* الكلمات موجودة من البداية بس مخفية، عشان السطور ما تتحرك وهي تطلع */
 .word{visibility:hidden}
 .word.on{visibility:visible}
 .who{font:400 clamp(28px,5.2vh,56px)/1.05 Lalezar,Tajawal,sans-serif;text-align:center}
 .choices~.who,h2~.who,.winner~.who{font-size:clamp(18px,3vh,30px)}
-.buzz{display:flex;align-items:center;justify-content:center;width:min(100%,560px);height:clamp(72px,15vh,170px);margin:0;border-radius:999px;text-align:center;font:400 clamp(32px,6vh,62px)/1.05 Lalezar,Tajawal,sans-serif}
+.buzz{display:flex;align-items:center;justify-content:center;width:min(100%,560px);height:clamp(70px,13.2vh,160px);margin:0;border-radius:999px;text-align:center;font:400 clamp(32px,6vh,62px)/1.05 Lalezar,Tajawal,sans-serif}
 .buzz{background:linear-gradient(#ffffff59,transparent 55%) var(--light);color:var(--on);box-shadow:0 8px 0 #0f0d0b80;touch-action:none}
 .buzz:active:enabled{transform:translateY(6px);box-shadow:0 2px 0 #0f0d0b80}
 .buzz:disabled{filter:grayscale(.7) brightness(.6)}
 .half.active .buzz{filter:none}
 .bar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:72px;padding:6px 10px;background:#1b110b}
 .bar button{width:auto;flex:1 1 0;max-width:280px;min-height:58px;font-size:clamp(16px,min(2.8vh,4.3vw),28px);white-space:nowrap;margin:0;padding:6px 12px}
-.bar b{flex:1 1 0;text-align:center;font:400 clamp(26px,4.2vh,42px)/1.1 Lalezar,Tajawal,sans-serif}
 .bar .exit{flex:none;background:none;color:var(--cream);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.bar b{font-size:15px;color:#ffd257;white-space:nowrap}
 .bar .right{background:#8fcf7a}
 .bar .wrong{background:#ff8b7b}
 /* الدائرة بالنص: "اظهر الجواب"، ثم الجواب نفسه. نصها مايل ومكتوب للجهتين */
@@ -73,6 +91,8 @@ html,body{overscroll-behavior:none}
 @media (max-height:480px){
   .half{gap:2px;padding:4px 12px 8px}
   .who{display:none}
+  .cat{font-size:18px}
+  .cat .icon{width:38px}
   .buzz{height:56px}
   .bar{min-height:48px;padding:2px 10px}
   .bar button{min-height:40px}
@@ -81,3 +101,5 @@ html,body{overscroll-behavior:none}
   .choices,.choices.many{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none}
 }
 @media (max-height:600px){.half h2{margin-top:-6px}.half{gap:5px}.half .note{font-size:19px}}
+
+@media (max-height:700px) and (max-width:1079px){.cat{font-size:26px}.cat .icon{width:50px;margin-block:-4px}.half{gap:3px}.talk{line-height:1.2}}

@@ -21,7 +21,7 @@ const JUDGE_OPTION = false;
 const JUDGE = { yes: 'فيه حكم', no: 'بدون حكم' };
 const CALM = { no: 'إيه، فيها قتل', yes: 'لا، ليلة هادية' };
 // كيف طلع اللاعب من اللعبة
-const OUT = { killed: 'ذبحوه المافيا', sniped: 'قنصه القناص', backfire: 'ضيّع الهدف!', voted: 'طلع بالتصويت', unanimous: 'طلع بالإجماع' };
+const OUT = { killed: 'ذبحوه المافيا', sniped: 'قنصه القناص', backfire: 'ضيّع الهدف!', voted: 'طلع بالتصويت', unanimous: 'طلع بالإجماع', avenged: 'أخذه المنتقم معه' };
 
 // ---------- حالة اللعبة ----------
 const newPlayer = (name = '') => ({ name, role: null, out: null });
@@ -33,7 +33,7 @@ let game = {
   players: Array.from({ length: MIN_PLAYERS }, () => newPlayer()),
   judge: 'no',            // no = بدون حكم، والجوال يدير الليل. yes = فيه حكم
   mafia: 1,
-  on: { sniper: false, sage: false, joker: false }, // الشايب والدكتور دايم موجودين
+  on: { sniper: false, sage: false, joker: false, avenger: false }, // الشايب والدكتور دايم موجودين
   lastSides: [],         // آخر مرتين للعشوائي: true = طلع مع المافيا
   sageSide: 'town',       // الحكيم مع مين؟ town أو mafia أو random
   winMode: 1,
@@ -49,6 +49,7 @@ let game = {
   silenced: null,         // رقم المسكّت
   lastSilenced: null,     // مين سكّته الحكيم الليلة اللي فاتت
   news: '',               // وش صار بآخر تصويت
+  avenging: null,         // رقم المنتقم وهو يختار مين ياخذ معه
   voting: null,           // التصويت بدون حكم: { votes, among }
   lastSaved: null,        // مين أسعفه الدكتور الليلة اللي فاتت
   shotUsed: false,        // القناص استخدم طلقته؟
@@ -103,7 +104,7 @@ function makeButton(text, onClick, className = '') {
 function makeImage(role) {
   const img = make('img');
   img.decoding = 'sync'; // تطلع مع الصفحة مباشرة، بدون رمشة
-  img.src = ROLES[role].image;
+  img.src = pictureOf(role);
   img.alt = ROLES[role].name;
   return img;
 }
@@ -230,7 +231,7 @@ function start() {
   game.players = game.players.map((p, i) => ({ ...newPlayer(p.name), role: mixed[i] }));
   Object.assign(game, {
     seen: [], round: 1, phase: 'night', night: newNight(),
-    turns: newTurns(), guide: null, silenced: null, lastSilenced: null, voting: null, news: '', lastSaved: null, shotUsed: false, winner: null, log: [],
+    turns: newTurns(), guide: null, silenced: null, lastSilenced: null, voting: null, avenging: null, news: '', lastSaved: null, shotUsed: false, winner: null, log: [],
   });
   past = [];
   shown = new Set();
@@ -284,7 +285,7 @@ const isCalmNight = () => game.round === 1 && game.calm === 'yes';
 
 // هل الناس شافوا كرت هذا الميت؟
 function wasRevealed(p) {
-  const byVote = p.out === 'voted' || p.out === 'unanimous';
+  const byVote = markOf(p) === 'by-vote';
   return game.reveal === 'all' || game.reveal === (byVote ? 'voted' : 'killed');
 }
 
@@ -386,9 +387,14 @@ function morning() {
 function newsLine(tag, news, className) {
   const line = make(tag, news, className);
   const start = 'طلع ';
-  if (news.startsWith(start)) line.replaceChildren(start, make('span', news.slice(start.length), 'out-name'));
+  if (!news.startsWith(start)) return line;
+  // مع المنتقم يصيرون اسمين: "طلع فلان وأخذ معه فلان"
+  const [first, second] = news.slice(start.length).split(TOOK);
+  line.replaceChildren(start, make('span', first, 'out-name'));
+  if (second) line.append(TOOK, make('span', second, 'out-name'));
   return line;
 }
+const TOOK = ' وأخذ معه ';
 
 // news = سطر يطلع أول الليل: مين طلع بالتصويت
 function nextNight(news = '') {
@@ -467,15 +473,44 @@ function voteOut(i, how) {
   const player = game.players[i];
   if (player.role === 'joker') return finish('joker');
   if ($('box').open) $('box').close();
+  if (player.role === 'avenger') return askRevenge(i); // قبل ما نشوف مين فاز، لأنه ممكن ياخذ مافيا
+  afterVote([player]);
+}
 
+// المنتقم طلع بالتصويت: يختار واحد يطلع معه
+function askRevenge(i) {
+  game.avenging = i; // محفوظ، عشان لو تحدّثت الصفحة يكمل من هنا
+  draw();
+  const grid = make('div', '', 'picks');
+  game.players.forEach((p, n) => {
+    if (isAlive(p)) grid.append(makeButton(p.name, () => revenge(i, n)));
+  });
+  openBox(
+    makeImage('avenger'),
+    make('h2', `${game.players[i].name} هو المنتقم!`),
+    make('p', 'مين تاخذ معك؟'),
+    grid,
+    ...(past.length ? [makeButton('تراجع', () => { $('box').close(); undo(); }, 'quiet plain')] : []),
+  );
+}
+function revenge(i, target) {
+  game.avenging = null;
+  takeOut(target, 'avenged');
+  log({ type: 'revenge', target });
+  $('box').close();
+  afterVote([game.players[i], game.players[target]]);
+}
+
+// out = اللي طلعوا: واحد، أو المنتقم واللي معه
+function afterVote(out) {
   // ما فاز أحد؟ الليل يبدأ على طول
-  const news = `طلع ${player.name}`;
+  const news = `طلع ${out.map((p) => p.name).join(TOOK)}`;
   const next = () => { if (!checkWinner()) nextNight(news); };
   if (game.reveal !== 'voted' && game.reveal !== 'all') return next();
 
-  // لازم الكل يشوف كرته أول
+  // لازم الكل يشوف الكرت أول
   draw();
-  const parts = [newsLine('h2', news), makeCard(player.role, ROLES[player.role].name)];
+  const parts = [newsLine('h2', news), ...out.map((p) => makeCard(p.role, out.length > 1 ? p.name : ROLES[p.role].name, out.length > 1 ? ROLES[p.role].name : undefined))];
   parts.push(makeButton('كمّل', () => { closeBox(); next(); }));
   if (noJudge()) parts.push(makeButton('تراجع', () => { $('box').close(); undo(); }, 'quiet plain'));
   openBox(...parts);
@@ -737,7 +772,7 @@ function drawRoles() {
     return b;
   }), ...OPTIONAL.map((role) => {
     const b = makeButton('', () => { game.on[role] = !game.on[role]; draw(); }, 'role');
-    b.setAttribute('aria-pressed', game.on[role]);
+    b.setAttribute('aria-pressed', !!game.on[role]);
     b.disabled = !game.on[role] && left === 0; // ما بقى لاعبين لها
     if (role === 'sage') return makeSageSlot(b);
     b.append(makeImage(role), make('b', ROLES[role].name), make('small', ROLES[role].about));
@@ -862,8 +897,8 @@ function startGuide() {
   });
 }
 
-// اللي طلع بالتصويت شخطة سوداء، واللي مات بالليل خط دم
-const markOf = (p) => (['voted', 'unanimous'].includes(p.out) ? 'by-vote' : 'by-blood');
+// اللي طلع بالنهار (تصويت أو مع المنتقم) شخطة سوداء، واللي مات بالليل خط دم
+const markOf = (p) => (['voted', 'unanimous', 'avenged'].includes(p.out) ? 'by-vote' : 'by-blood');
 // بدون حكم اللوحة قدام الكل، فما نقول مين قتله، عشان ما ينفضح القناص. الحقيقة تطلع بشاشة الفوز
 const outText = (p) => (noJudge() && markOf(p) === 'by-blood' ? 'تم اغتياله' : OUT[p.out]);
 
@@ -1002,6 +1037,7 @@ $('start').onclick = start;
 $('box').oncancel = (e) => e.preventDefault(); // زر Esc ما يقفل النافذة
 draw();
 if (game.screen === 'board' && game.phase === 'night' && window.nightGuide) startGuide(); // تحدّثت الصفحة بالليل؟ نكمل
+if (game.screen === 'board' && game.avenging !== null) askRevenge(game.avenging);
 
 // نخلي شاشة الجوال ما تطفي وقت اللعب (إذا الجوال يدعمها)
 async function keepAwake() {

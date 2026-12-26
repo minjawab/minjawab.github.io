@@ -8,10 +8,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-r
 main{max-width:1240px}
 #cats,#names,#result{max-width:660px;margin:auto}
 #question{max-width:820px;margin:auto}
-.icon{display:block;width:58px;flex:none}
-.icon svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.icon .f,.icon text{fill:currentColor;stroke:none}
-.icon text{font-family:Lalezar,Tajawal,sans-serif}
 
 /* الفئات */
 #cat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:14px}
