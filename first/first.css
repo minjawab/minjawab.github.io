@@ -15,7 +15,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-r
 .team.team-1{background:linear-gradient(160deg,#fdf3e2,#ecd3aa)}
 
 /* المواجهة: نصين يملون الشاشة، والأول مقلوب للي قدامك */
-#duel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#0f0d0b;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* touch-action:none = اللمس للعبة بس: لا تكبير ولا سحب، حتى لو ضغطوا الاثنين مع بعض */
+html,body{overscroll-behavior:none}
+#duel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#0f0d0b;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .half{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:clamp(8px,2vh,26px) 16px 14px;background:var(--dark);color:var(--text);transition:opacity .15s}
 /* الحلقات تبدأ من نص الشاشة، فتبان مثل حلبة وحدة بين اللاعبين */
 .half.team-0{background:repeating-radial-gradient(circle at 50% -36px,#ffffff10 0 2px,transparent 2px 58px),radial-gradient(110% 95% at 50% 0,#dd8a45,#b9571f 55%,#7c3210)}
@@ -58,7 +60,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-r
 
 /* مين دوره؟ */
 .half h2{font-size:clamp(28px,5vh,44px);color:var(--light)}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto 0;overflow:auto}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto 0;overflow:auto;touch-action:pan-y}
 .choices .player{margin:0;min-height:clamp(38px,7vh,64px);padding:4px;font-size:19px}
 .choices.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .choices.many .player{min-height:clamp(34px,5.5vh,60px);font-size:16px;line-height:1.1}

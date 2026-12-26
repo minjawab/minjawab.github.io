@@ -3,6 +3,11 @@
 // هذا الملف ما يعرف شي عن الفرق ولا مين طلع. يستلم لاعبين وسؤال، ويرجّع مين فاز وبس.
 // أي لعبة سريعة جديدة تكتبها بنفس الشكل (start وstop)، وgame.js يشغّلها بدون ما يتغيّر.
 // هذي اسمها Interface: اتفاق ثابت بين جزئين من الكود.
+// سفاري الآيفون له حدث خاص للتكبير بإصبعين، نوقفه وقت المواجهة بس
+document.addEventListener('gesturestart', (e) => {
+  if (e.target.closest?.('#duel')) e.preventDefault();
+});
+
 window.firstDuel = (() => {
   const COUNTDOWN = 3;       // 3، 2، 1
   const WORD_MS = 800;       // الوقت بين كل كلمة والثانية

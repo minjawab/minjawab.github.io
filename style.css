@@ -2,6 +2,8 @@
 /* الألوان في مكان واحد: غيّرها هنا فتتغيّر في كل اللعبة */
 :root{color-scheme:light;--green:#4A6741;--deep:#34492e;--cream:#F7E7CE;--brown:#8B6B35;--ink:#1B1714}
 *{box-sizing:border-box;min-width:0}
+/* الضغط السريع مرتين ما يكبّر الشاشة. التكبير بإصبعين باقي للي يحتاجه */
+html,button,a{touch-action:manipulation}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--green);color:var(--cream);font:700 17px/1.5 Tajawal,Tahoma,sans-serif}
 main{max-width:520px;margin:auto;padding:20px 16px 32px}
